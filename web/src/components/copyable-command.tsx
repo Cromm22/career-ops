@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
 // Single-line monospace command + copy-to-clipboard — ported from the
@@ -38,25 +39,27 @@ export function CopyableCommand({
       <span
         aria-hidden="true"
         className={cn(
-          "hidden shrink-0 text-xs font-medium text-brand transition-opacity duration-200 sm:inline-block",
+          "hidden shrink-0 text-xs font-medium text-brand-text transition-opacity duration-200 sm:inline-block",
           copied ? "opacity-100" : "opacity-0",
         )}
       >
         Copied
       </span>
-      <button
+      <Button
+        variant="ghost"
+        size="icon"
         type="button"
         onClick={handleCopy}
         aria-label={copied ? "Copied to clipboard" : "Copy command"}
         title={copied ? "Copied" : "Copy"}
-        className="inline-flex shrink-0 items-center justify-center rounded-md p-1.5 text-muted transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+        className="shrink-0 text-muted"
       >
         {copied ? (
-          <CheckIcon className="size-4 text-brand" aria-hidden="true" />
+          <CheckIcon className="size-4 text-brand-text" aria-hidden="true" />
         ) : (
           <CopyIcon className="size-4" aria-hidden="true" />
         )}
-      </button>
+      </Button>
     </div>
   );
 }
