@@ -183,8 +183,9 @@ const CALL_SITES = [
 export function verifyWebStaticSources({ root = ROOT, reportPass = pass, reportFail = fail } = {}) {
   // web/ ships as its own release-please component and is excluded from
   // SYSTEM_PATHS wholesale (validate-system-paths-coverage.mjs,
-  // EXCLUDE_PREFIXES = ['web/']), so `update-system.mjs apply` never installs
-  // it. An install created that way has no web/ at all, and the two checks
+  // EXCLUDE_PREFIXES includes 'web/' and 'marketplace/'), so
+  // `update-system.mjs apply` never installs it. An install created that way
+  // has no web/ at all, and the two checks
   // below read the web sources unconditionally: readFileSync threw ENOENT and
   // took the whole suite with it, so the argv probes above — which need only
   // the core scripts and are the point of this file — reported nothing either.

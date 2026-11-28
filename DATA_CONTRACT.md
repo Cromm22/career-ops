@@ -194,6 +194,10 @@ These files contain system logic, scripts, templates, and instructions that impr
 
 That is what `update-system.mjs apply` does with every system file this install has not changed. A system file this install did change is kept by default: `apply` lists it, tries to save a `.bak` copy, and leaves your version in place, so that file stops receiving upstream changes. `apply --force` replaces it with the upstream version instead, even when the `.bak` could not be written (`apply` names that file and the error). The updater's own files (`update-system.mjs` and the modules it imports) are always replaced, because `apply` has to run their new versions; a local edit to one survives only in its `.bak`, and is lost if that `.bak` could not be written. To keep a customization without giving up its updates, put it in the user layer (`modes/_profile.md`, `modes/_custom.md`, `config/profile.yml`) rather than in a system file.
 
+## Isolated trees (not shipped by the updater)
+
+`web/` (local dashboard) and `marketplace/` (two-sided marketplace MVP) are tracked in this repository but listed in `EXCLUDE_PREFIXES` in `validate-system-paths-coverage.mjs`, so `update-system.mjs apply` does not check them out. They are not User Layer career-ops data either. Marketplace accounts, roles and applications live in gitignored `marketplace/.data/` (override with `CAREER_OPS_MARKETPLACE_DATA`); seeds in `marketplace/seeds/` are fictional demo records labeled `example: true`.
+
 ## Custom Data Directory
 
 By default, a checkout keeps all User Layer files inside the project repository root. A Claude Code plugin install keeps them in `~/career-ops-data` instead (see the Plugin Install Default below). Either way, you can configure a separate, external directory for your personal data.

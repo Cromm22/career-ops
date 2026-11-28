@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: hsl(26 73% 51%);
+  --color-brand-200: hsl(33 100% 60%);
+  --color-brand-foreground: hsl(24 30% 12%);
+  --color-brand-soft: hsl(26 73% 51% / 0.12);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-foreground: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-landing: var(--landing);
+  --color-brand-text: var(--brand-text);
+}
+
+:root {
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --surface-hover: #efeeea;
+  --border: hsl(40 9% 86%);
+  --fg: hsl(30 10% 11%);
+  --muted: hsl(35 9% 34%);
+  --faint: hsl(35 7% 42%);
+  --landing: #59592a;
+  --brand-text: hsl(26 80% 36%);
+  --dot: 40 8% 42% / 0.09;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0a0a0a;
+  --surface: #161616;
+  --surface-hover: #232323;
+  --border: #262626;
+  --fg: #fafafa;
+  --muted: #a1a1aa;
+  --faint: #8b8b95;
+  --landing: #e4e2d0;
+  --brand-text: hsl(26 73% 51%);
+  --dot: 240 5% 65% / 0.10;
+  color-scheme: dark;
+}
+
+html { scrollbar-gutter: stable; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+@layer utilities {
+  .dot-bg {
+    background-image: radial-gradient(circle, hsl(var(--dot)) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+}
