@@ -87,7 +87,7 @@ Connect `Cromm22/career-ops` (or your fork). Preview deploys track the PR branch
 | Hiring manager | `hiring@example.com` | `example-hiring` | Northwind Labs example roles |
 | Hiring manager | `harbor@example.com` | `example-hiring` | Harbor Health example roles |
 
-Do not reuse a real password. Hashes live in `marketplace/.data/store.json` on this machine.
+Do not reuse a real password. Hashes live in `marketplace/.data/store.json` locally, or in the private Blob object on Vercel.
 
 ## Flows
 
@@ -105,7 +105,7 @@ marketplace/
 ├── seeds/demo.json          # fictional seed (example: true)
 ├── src/lib/match.mjs        # imports ../../../jd-skill-gap.mjs
 ├── src/lib/vetting.mjs      # honest checklist
-├── src/lib/store.mjs        # JSON file store
+├── src/lib/store.mjs        # JSON document (file locally, Blob on Vercel)
 ├── src/app/                 # Next.js App Router pages
 └── tests/                   # node:test, no framework
 ```
