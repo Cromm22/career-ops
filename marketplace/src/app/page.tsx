@@ -30,11 +30,12 @@ export default async function LandingPage() {
         <section className="mx-auto grid max-w-6xl gap-6 px-4 pb-16 lg:grid-cols-2">
           <Card id="seekers" className="bg-gradient-to-br from-brand/10 via-transparent to-transparent">
             <Badge tone="brand">Job seekers</Badge>
-            <h2 className="mt-3 font-serif text-3xl text-landing">Find roles worth the night</h2>
-            <ul className="mt-4 space-y-2 text-sm text-muted">
-              <li>Build a profile with summary, experience, and skills.</li>
-              <li>Browse openings and see a skill-overlap score — not a guessed “AI match %”.</li>
-              <li>Express interest only once you are vetted. Quality over volume; nothing is auto-submitted.</li>
+            <p className="mt-3 text-muted">
+              Build a profile with summary, experience, and skills.
+            </p>
+            <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-muted">
+              <li>Browse openings and see a skill overlap score not a guessed “AI match %”.</li>
+              <li>Express interest only once you are vetted. Quality over volume.</li>
             </ul>
             <Link href="/signup?role=seeker" className={cn(buttonVariants(), "mt-6")}>Create a seeker account</Link>
           </Card>
