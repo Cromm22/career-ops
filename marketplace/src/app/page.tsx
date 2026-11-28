@@ -15,10 +15,7 @@ export default async function LandingPage() {
             High-signal hiring.<br />Honest matching.
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-muted">
-            Vettd connects job seekers with hiring managers. Seekers get a guided
-            path to roles that actually fit. Hiring managers see candidates who
-            passed an explicit, inspectable bar — not a pile of unverified CVs.
-            Nothing is fabricated. Example records are labeled.
+            Vettd connects job seekers with hiring managers. Seekers get a guided path to real roles that actually fit. Hiring managers see candidates who passed an explicit, inspectable bar, not a pile of unverified CVs. Nothing is fabricated.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/signup?role=seeker" className={cn(buttonVariants(), "rounded-full px-5 py-2.5")}>
