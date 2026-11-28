@@ -22,7 +22,7 @@ export async function loginAction(formData: FormData) {
   const email = str(formData, "email");
   const password = String(formData.get("password") || "");
   const next = str(formData, "next");
-  const store = loadStore();
+  const store = await loadStore();
   const user = authenticate(store, email, password);
   if (!user) {
     const dest = next ? `/login?error=1&next=${encodeURIComponent(next)}` : "/login?error=1";
@@ -34,7 +34,7 @@ export async function loginAction(formData: FormData) {
 }
 
 export async function signupAction(formData: FormData) {
-  const result = registerUser({
+  const result = await registerUser({
     email: str(formData, "email"),
     password: String(formData.get("password") || ""),
     role: str(formData, "role") as "seeker" | "hiring",
@@ -70,7 +70,7 @@ export async function saveProfileAction(formData: FormData) {
     bullets: listField(str(formData, `exp-${i}-bullets`)),
   })).filter((j) => j.employer || j.title);
 
-  upsertProfile(user.id, {
+  await upsertProfile(user.id, {
     fullName: str(formData, "fullName"),
     headline: str(formData, "headline"),
     location: str(formData, "location"),
@@ -90,7 +90,7 @@ export async function applyAction(formData: FormData) {
   const user = await requireUser("seeker");
   const roleId = str(formData, "roleId");
   const note = str(formData, "note");
-  const result = expressInterest({ seekerUserId: user.id, roleId, note });
+  const result = await expressInterest({ seekerUserId: user.id, roleId, note });
   if (!result.ok) {
     redirect(`/seeker/jobs/${roleId}?error=${encodeURIComponent(result.error || "Could not apply")}`);
   }
@@ -104,7 +104,7 @@ export async function createRoleAction(formData: FormData) {
   if (!title || !company) {
     redirect("/hire/roles/new?error=Title%20and%20company%20are%20required");
   }
-  const role = createRole(user.id, {
+  const role = await createRole(user.id, {
     title,
     company,
     location: str(formData, "location"),
@@ -118,7 +118,7 @@ export async function createRoleAction(formData: FormData) {
 
 export async function submitAssessmentAction(formData: FormData) {
   const user = await requireUser("seeker");
-  const store = loadStore();
+  const store = await loadStore();
   const profile = findProfile(store, user.id);
   const ids = str(formData, "questionIds").split(",").filter(Boolean);
   const answers: Record<string, number> = {};
@@ -128,6 +128,6 @@ export async function submitAssessmentAction(formData: FormData) {
   }
   const result = gradeAnswers(answers, ids);
   const subject = pickQuestions(profile?.skills || []).map((q) => q.skills[0]).join(", ");
-  recordAssessment(user.id, result, subject || "listed-skills");
+  await recordAssessment(user.id, result, subject || "listed-skills");
   redirect(`/seeker/assess?done=1&pct=${result.scorePct}&passed=${result.passed ? "1" : "0"}`);
 }

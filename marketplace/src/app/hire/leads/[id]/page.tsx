@@ -16,17 +16,17 @@ export default async function LeadDetailPage({
   const hiring = await requireUser("hiring");
   const { id } = await params;
   const { role: roleId } = await searchParams;
-  const store = loadStore();
+  const store = await loadStore();
   const user = findUserById(store, id);
   const profile = findProfile(store, id);
   if (!user || user.role !== "seeker" || !profile) notFound();
   const vetting = vettingFor(store, id);
   if (!vetting.vetted) notFound();
 
-  const owned = listRolesForHiring(hiring.id);
+  const owned = await listRolesForHiring(hiring.id);
   const role = owned.find((r: Role) => r.id === roleId) || owned[0];
   const match = role ? matchCandidateToRole(profile, role) : null;
-  const leadBundle = role ? leadsForRole(role.id).leads.find((l) => l.user?.id === id) : null;
+  const leadBundle = role ? (await leadsForRole(role.id)).leads.find((l) => l.user?.id === id) : null;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">

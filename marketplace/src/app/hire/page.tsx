@@ -7,7 +7,11 @@ import { leadsForRole, listRolesForHiring } from "@/lib/store.mjs";
 
 export default async function HireHome() {
   const user = await requireUser("hiring");
-  const roles = listRolesForHiring(user.id);
+  const roles = await listRolesForHiring(user.id);
+  const cards = await Promise.all(roles.map(async (role: Role) => {
+    const { leads } = await leadsForRole(role.id);
+    return { role, leads, interested: leads.filter((l) => l.application).length };
+  }));
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -21,15 +25,13 @@ export default async function HireHome() {
         Leads are candidates who passed vetting. Fit is skill-overlap from career-ops
         classifiers, with the reasons shown. Example people are labeled.
       </p>
-      {roles.length === 0 ? (
+      {cards.length === 0 ? (
         <Card>
           <p className="text-sm text-muted">No roles yet. Post one to see vetted leads.</p>
         </Card>
       ) : (
         <div className="space-y-4">
-          {roles.map((role: Role) => {
-            const { leads } = leadsForRole(role.id);
-            const interested = leads.filter((l) => l.application).length;
+          {cards.map(({ role, leads, interested }) => {
             return (
               <Card key={role.id} className="flex flex-wrap items-center justify-between gap-3">
                 <div>

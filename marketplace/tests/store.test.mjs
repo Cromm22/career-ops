@@ -16,22 +16,24 @@ const {
   leadsForRole,
   expressInterest,
   findProfile,
+  getOrCreateSecret,
 } = await import("../src/lib/store.mjs");
+const { usesBlobStore } = await import("../src/lib/store-backend.mjs");
 
-beforeEach(() => {
-  resetStore();
+beforeEach(async () => {
+  await resetStore();
 });
 
-test("first load seeds labeled example users, not real people", () => {
-  const store = loadStore();
+test("first load seeds labeled example users, not real people", async () => {
+  const store = await loadStore();
   assert.ok(store.users.every((u) => u.example === true));
   assert.ok(store.profiles.every((p) => p.example === true));
   assert.ok(store.roles.every((r) => r.example === true));
   assert.ok(store.users.every((u) => u.passwordHash && !u.demoPassword));
 });
 
-test("demo credentials authenticate", () => {
-  const store = loadStore();
+test("demo credentials authenticate", async () => {
+  const store = await loadStore();
   const seeker = authenticate(store, "jordan@example.com", "example-seeker");
   const hiring = authenticate(store, "hiring@example.com", "example-hiring");
   assert.equal(seeker.role, "seeker");
@@ -39,16 +41,16 @@ test("demo credentials authenticate", () => {
   assert.equal(authenticate(store, "jordan@example.com", "wrong-password"), null);
 });
 
-test("Jordan is vetted; Riley is not", () => {
-  const store = loadStore();
+test("Jordan is vetted; Riley is not", async () => {
+  const store = await loadStore();
   const jordan = vettingFor(store, "usr_seeker_jordan");
   const riley = vettingFor(store, "usr_seeker_riley");
   assert.equal(jordan.vetted, true);
   assert.equal(riley.vetted, false);
 });
 
-test("hiring leads for the ML role include Jordan and exclude Riley", () => {
-  const { leads } = leadsForRole("role_northwind_ml");
+test("hiring leads for the ML role include Jordan and exclude Riley", async () => {
+  const { leads } = await leadsForRole("role_northwind_ml");
   const ids = leads.map((l) => l.user.id);
   assert.ok(ids.includes("usr_seeker_jordan"));
   assert.ok(!ids.includes("usr_seeker_riley"));
@@ -59,8 +61,8 @@ test("hiring leads for the ML role include Jordan and exclude Riley", () => {
   assert.ok(!ids.includes("usr_seeker_sam") || leads.find((l) => l.user.id === "usr_seeker_sam").match.covered > 0);
 });
 
-test("unvetted seekers cannot express interest", () => {
-  const result = expressInterest({
+test("unvetted seekers cannot express interest", async () => {
+  const result = await expressInterest({
     seekerUserId: "usr_seeker_riley",
     roleId: "role_northwind_backend",
     note: "hi",
@@ -69,8 +71,8 @@ test("unvetted seekers cannot express interest", () => {
   assert.match(result.error, /vetted/i);
 });
 
-test("signup creates a non-example seeker", () => {
-  const result = registerUser({
+test("signup creates a non-example seeker", async () => {
+  const result = await registerUser({
     email: "new.person@example.com",
     password: "a-real-enough-password",
     role: "seeker",
@@ -78,10 +80,22 @@ test("signup creates a non-example seeker", () => {
   });
   assert.equal(result.ok, true);
   assert.equal(result.user.example, false);
-  const store = loadStore();
+  const store = await loadStore();
   const profile = findProfile(store, result.user.id);
   assert.equal(profile.fullName, "New Person");
   assert.equal(profile.example, false);
+});
+
+test("session secret prefers MARKETPLACE_SESSION_SECRET", () => {
+  const previous = process.env.MARKETPLACE_SESSION_SECRET;
+  process.env.MARKETPLACE_SESSION_SECRET = "env-secret-for-tests-only";
+  try {
+    assert.equal(getOrCreateSecret(), "env-secret-for-tests-only");
+    assert.equal(usesBlobStore(), false);
+  } finally {
+    if (previous === undefined) delete process.env.MARKETPLACE_SESSION_SECRET;
+    else process.env.MARKETPLACE_SESSION_SECRET = previous;
+  }
 });
 
 after(() => {

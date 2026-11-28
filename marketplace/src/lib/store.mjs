@@ -1,19 +1,23 @@
 /**
- * File-backed store for the marketplace MVP.
+ * Marketplace store.
  *
- * JSON is the source of truth (career-ops doctrine: files are canonical).
- * Runtime data lives in marketplace/.data/ (gitignored). First run copies
- * seeds/demo.json and hashes demo passwords. Example records keep `example: true`.
+ * JSON is still the document shape (career-ops: files are canonical). Locally
+ * that file lives in marketplace/.data/ (gitignored). On Vercel it is the same
+ * JSON in a private Blob — the serverless filesystem does not persist writes.
+ * First run copies seeds/demo.json and hashes demo passwords. Example records
+ * keep `example: true`.
  */
 
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
+import demoSeed from "../../seeds/demo.json" with { type: "json" };
 import { hashPassword, verifyPassword } from "./passwords.mjs";
 import { evaluateVetting } from "./vetting.mjs";
 import { matchCandidateToRole } from "./match.mjs";
 import { newId, nowIso } from "./ids.mjs";
-import { dataDir, secretPath, seedPath, storePath } from "./paths.mjs";
+import { secretPath } from "./paths.mjs";
+import { loadDocument, mutateDocument, saveDocument } from "./store-backend.mjs";
 
 const emptyStore = () => ({
   users: [],
@@ -23,60 +27,8 @@ const emptyStore = () => ({
   assessments: [],
 });
 
-function withLock(fn) {
-  const dir = dataDir();
-  const lockFile = join(dir, "store.lock");
-  mkdirSync(dir, { recursive: true });
-  let fd;
-  const started = Date.now();
-  for (;;) {
-    try {
-      fd = openSync(lockFile, "wx");
-      break;
-    } catch (err) {
-      if (err && err.code === "EEXIST") {
-        if (Date.now() - started > 5000) {
-          // Stale lock from a crashed writer: take it rather than hang forever.
-          try { unlinkSync(lockFile); } catch { /* ignore */ }
-          continue;
-        }
-        const waitUntil = Date.now() + 25;
-        while (Date.now() < waitUntil) { /* short lock wait */ }
-        continue;
-      }
-      throw err;
-    }
-  }
-  try {
-    return fn();
-  } finally {
-    closeSync(fd);
-    try { unlinkSync(lockFile); } catch { /* ignore */ }
-  }
-}
-
-function atomicWrite(path, json) {
-  const tmp = `${path}.${process.pid}.${Date.now()}.tmp`;
-  writeFileSync(tmp, JSON.stringify(json, null, 2) + "\n", "utf8");
-  renameSync(tmp, path);
-}
-
-function readRaw() {
-  const path = storePath();
-  if (!existsSync(path)) return null;
-  const parsed = JSON.parse(readFileSync(path, "utf8"));
-  if (!parsed || typeof parsed !== "object") throw new Error("marketplace store is not an object");
-  return {
-    users: Array.isArray(parsed.users) ? parsed.users : [],
-    profiles: Array.isArray(parsed.profiles) ? parsed.profiles : [],
-    roles: Array.isArray(parsed.roles) ? parsed.roles : [],
-    applications: Array.isArray(parsed.applications) ? parsed.applications : [],
-    assessments: Array.isArray(parsed.assessments) ? parsed.assessments : [],
-  };
-}
-
 function seedFromDemo() {
-  const seed = JSON.parse(readFileSync(seedPath(), "utf8"));
+  const seed = demoSeed;
   const users = [];
   for (const u of seed.users || []) {
     const password = u.demoPassword;
@@ -99,41 +51,29 @@ function seedFromDemo() {
   };
 }
 
-export function loadStore() {
-  return withLock(() => {
-    const existing = readRaw();
-    if (existing) return existing;
-    const seeded = seedFromDemo();
-    atomicWrite(storePath(), seeded);
-    return seeded;
-  });
+export async function loadStore() {
+  return loadDocument({ seed: seedFromDemo });
 }
 
-export function saveStore(next) {
-  return withLock(() => {
-    atomicWrite(storePath(), next);
-    return next;
-  });
+export async function saveStore(next) {
+  return saveDocument(next);
 }
 
-export function mutateStore(mutator) {
-  return withLock(() => {
-    const current = readRaw() || seedFromDemo();
-    const next = mutator(current) || current;
-    atomicWrite(storePath(), next);
-    return next;
-  });
+export async function mutateStore(mutator) {
+  return mutateDocument(mutator, { seed: seedFromDemo });
 }
 
-export function resetStore() {
-  return withLock(() => {
-    const seeded = seedFromDemo();
-    atomicWrite(storePath(), seeded);
-    return seeded;
-  });
+export async function resetStore() {
+  const seeded = seedFromDemo();
+  return saveDocument(seeded);
 }
 
 export function getOrCreateSecret() {
+  const fromEnv = process.env.MARKETPLACE_SESSION_SECRET?.trim();
+  if (fromEnv) return fromEnv;
+  if (process.env.VERCEL) {
+    throw new Error("MARKETPLACE_SESSION_SECRET must be set on Vercel (do not write a secret file on the serverless filesystem).");
+  }
   const path = secretPath();
   if (existsSync(path)) return readFileSync(path, "utf8").trim();
   mkdirSync(dirname(path), { recursive: true });
@@ -198,7 +138,7 @@ export function authenticate(store, email, password) {
   return user;
 }
 
-export function registerUser({ email, password, role, fullName }) {
+export async function registerUser({ email, password, role, fullName }) {
   const normalized = String(email || "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
     return { ok: false, error: "Enter a valid email address." };
@@ -211,7 +151,7 @@ export function registerUser({ email, password, role, fullName }) {
   }
   /** @type {{ok: false, error: string, user?: undefined} | {ok: true, user: object, error?: undefined}} */
   let created = { ok: false, error: "Could not create the account." };
-  mutateStore((store) => {
+  await mutateStore((store) => {
     if (findUserByEmail(store, normalized)) {
       created = { ok: false, error: "An account with that email already exists." };
       return store;
@@ -238,9 +178,9 @@ export function registerUser({ email, password, role, fullName }) {
   return created;
 }
 
-export function upsertProfile(userId, patch) {
+export async function upsertProfile(userId, patch) {
   let profile = null;
-  mutateStore((store) => {
+  await mutateStore((store) => {
     const idx = store.profiles.findIndex((p) => p.userId === userId);
     const current = idx >= 0 ? store.profiles[idx] : emptyProfile(userId);
     profile = {
@@ -257,9 +197,9 @@ export function upsertProfile(userId, patch) {
   return profile;
 }
 
-export function recordAssessment(userId, result, subject) {
+export async function recordAssessment(userId, result, subject) {
   let row = null;
-  mutateStore((store) => {
+  await mutateStore((store) => {
     row = {
       id: newId("asm"),
       userId,
@@ -277,10 +217,10 @@ export function recordAssessment(userId, result, subject) {
   return row;
 }
 
-export function createRole(hiringUserId, fields) {
+export async function createRole(hiringUserId, fields) {
   /** @type {object} */
   let role = { id: "" };
-  mutateStore((store) => {
+  await mutateStore((store) => {
     role = {
       id: newId("role"),
       hiringUserId,
@@ -305,8 +245,8 @@ export function createRole(hiringUserId, fields) {
   return role;
 }
 
-export function expressInterest({ seekerUserId, roleId, note }) {
-  const store = loadStore();
+export async function expressInterest({ seekerUserId, roleId, note }) {
+  const store = await loadStore();
   const role = store.roles.find((r) => r.id === roleId);
   if (!role) return { ok: false, error: "That role was not found." };
   const profile = findProfile(store, seekerUserId);
@@ -324,7 +264,7 @@ export function expressInterest({ seekerUserId, roleId, note }) {
   if (existing) return { ok: true, application: existing, duplicate: true };
 
   let application = null;
-  mutateStore((s) => {
+  await mutateStore((s) => {
     application = {
       id: newId("app"),
       seekerUserId,
@@ -341,20 +281,22 @@ export function expressInterest({ seekerUserId, roleId, note }) {
   return { ok: true, application };
 }
 
-export function listOpenRoles() {
-  return loadStore().roles.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+export async function listOpenRoles() {
+  const store = await loadStore();
+  return store.roles.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 
-export function listRolesForHiring(hiringUserId) {
-  return listOpenRoles().filter((r) => r.hiringUserId === hiringUserId);
+export async function listRolesForHiring(hiringUserId) {
+  const roles = await listOpenRoles();
+  return roles.filter((r) => r.hiringUserId === hiringUserId);
 }
 
 /**
  * Vetted candidates ranked for a role, with why-fit from jd-skill-gap.
  * Example records stay labeled.
  */
-export function leadsForRole(roleId) {
-  const store = loadStore();
+export async function leadsForRole(roleId) {
+  const store = await loadStore();
   const role = store.roles.find((r) => r.id === roleId);
   if (!role) return { role: null, leads: [] };
   const leads = [];
@@ -392,8 +334,8 @@ export function publicProfile(profile) {
   return { userId, fullName, headline, location, summary, skills, targetRoles, linkedin, github, experience, example: Boolean(example) };
 }
 
-export function applicationsForSeeker(seekerUserId) {
-  const store = loadStore();
+export async function applicationsForSeeker(seekerUserId) {
+  const store = await loadStore();
   return store.applications
     .filter((a) => a.seekerUserId === seekerUserId)
     .map((a) => ({

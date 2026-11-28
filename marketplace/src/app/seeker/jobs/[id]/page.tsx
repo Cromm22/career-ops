@@ -17,7 +17,7 @@ export default async function JobDetailPage({
   const user = await requireUser("seeker");
   const { id } = await params;
   const q = await searchParams;
-  const store = loadStore();
+  const store = await loadStore();
   const role = store.roles.find((r: Role) => r.id === id);
   if (!role) notFound();
   const profile = findProfile(store, user.id);

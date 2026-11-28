@@ -13,7 +13,7 @@ export default async function RoleLeadsPage({
 }) {
   const user = await requireUser("hiring");
   const { id } = await params;
-  const { role, leads } = leadsForRole(id);
+  const { role, leads } = await leadsForRole(id);
   if (!role || role.hiringUserId !== user.id) notFound();
 
   return (

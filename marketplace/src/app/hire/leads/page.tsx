@@ -7,9 +7,9 @@ import { leadsForRole, listRolesForHiring } from "@/lib/store.mjs";
 
 export default async function AllLeadsPage() {
   const user = await requireUser("hiring");
-  const roles = listRolesForHiring(user.id);
+  const roles = await listRolesForHiring(user.id);
   const first = roles[0];
-  const { leads } = first ? leadsForRole(first.id) : { leads: [] };
+  const { leads } = first ? await leadsForRole(first.id) : { leads: [] };
 
   return (
     <div className="space-y-6">

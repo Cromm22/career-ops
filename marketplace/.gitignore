@@ -3,3 +3,6 @@ out/
 .data/
 node_modules/
 *.tsbuildinfo
+.env
+.env.local
+.env*.local

@@ -18,7 +18,7 @@ export async function readSession(): Promise<Session | null> {
 export async function currentUser() {
   const session = await readSession();
   if (!session) return null;
-  const store = loadStore();
+  const store = await loadStore();
   const user = findUserById(store, session.userId);
   return publicUser(user);
 }

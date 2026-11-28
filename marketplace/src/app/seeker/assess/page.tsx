@@ -11,7 +11,7 @@ export default async function AssessPage({
 }) {
   const user = await requireUser("seeker");
   const q = await searchParams;
-  const store = loadStore();
+  const store = await loadStore();
   const profile = findProfile(store, user.id);
   const questions = pickQuestions(profile?.skills || [], 5).map(publicQuestion);
 

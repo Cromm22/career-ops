@@ -14,7 +14,7 @@ export default async function ProfilePage({
   searchParams: Promise<{ saved?: string }>;
 }) {
   const user = await requireUser("seeker");
-  const store = loadStore();
+  const store = await loadStore();
   const profile = findProfile(store, user.id) || emptyProfile(user.id);
   const vetting = vettingFor(store, user.id);
   const q = await searchParams;

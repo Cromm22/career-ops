@@ -7,7 +7,7 @@ import { applicationsForSeeker } from "@/lib/store.mjs";
 
 export default async function ApplicationsPage() {
   const user = await requireUser("seeker");
-  const rows = applicationsForSeeker(user.id);
+  const rows = await applicationsForSeeker(user.id);
   return (
     <div className="space-y-6">
       <h1 className="font-serif text-4xl text-landing">Interest you sent</h1>

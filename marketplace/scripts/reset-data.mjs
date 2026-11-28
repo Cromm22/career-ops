@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { resetStore } from "../src/lib/store.mjs";
 
-const store = resetStore();
+const store = await resetStore();
 console.log(
   JSON.stringify(
     {

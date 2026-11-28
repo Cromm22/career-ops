@@ -10,6 +10,11 @@ export function marketplaceRoot() {
 
 export function dataDir() {
   const override = process.env.CAREER_OPS_MARKETPLACE_DATA?.trim();
+  if (!override && process.env.VERCEL) {
+    throw new Error(
+      "The local JSON store is not available on Vercel. Connect a private Blob store to the project.",
+    );
+  }
   const dir = override || join(MARKETPLACE_ROOT, ".data");
   mkdirSync(dir, { recursive: true });
   return dir;

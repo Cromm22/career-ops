@@ -13,10 +13,10 @@ export default async function JobsPage({
 }) {
   const user = await requireUser("seeker");
   const { q = "" } = await searchParams;
-  const store = loadStore();
+  const store = await loadStore();
   const profile = findProfile(store, user.id);
   const query = q.trim().toLowerCase();
-  const roles = listOpenRoles()
+  const roles = (await listOpenRoles())
     .filter((role: Role) => {
       if (!query) return true;
       const hay = `${role.title} ${role.company} ${role.location} ${role.summary}`.toLowerCase();

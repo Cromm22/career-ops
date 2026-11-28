@@ -9,10 +9,10 @@ import { findProfile, listOpenRoles, loadStore, vettingFor } from "@/lib/store.m
 
 export default async function SeekerHome() {
   const user = await requireUser("seeker");
-  const store = loadStore();
+  const store = await loadStore();
   const profile = findProfile(store, user.id);
   const vetting = vettingFor(store, user.id);
-  const roles = listOpenRoles();
+  const roles = await listOpenRoles();
   const ranked = profile
     ? roles
       .map((role: Role) => ({ role, match: matchCandidateToRole(profile, role) }))

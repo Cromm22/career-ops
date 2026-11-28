@@ -6,7 +6,7 @@ This app is a **two-sided marketplace MVP**, not a second career-ops engine and 
 
 - The tree is in `EXCLUDE_PREFIXES` (`web/` and `marketplace/`). `update-system.mjs apply` does not ship it.
 - Do not write career-ops User Layer files (`cv.md`, `data/applications.md`, `reports/`) from these routes.
-- Runtime data is `marketplace/.data/` (gitignored). Seeds are fictional and must stay labeled `example: true`.
+- Runtime data is `marketplace/.data/` locally (gitignored), or a private Vercel Blob object when `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID` is set. Seeds are fictional and must stay labeled `example: true`.
 
 ## Reuse the core; do not fork scoring
 
