@@ -12,9 +12,9 @@ export function SiteHeader({ user }: { user: User }) {
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
         <Link href={home} className="flex items-center gap-2 font-medium">
           <span className="inline-flex size-7 items-center justify-center rounded-md bg-brand text-xs font-bold text-brand-foreground">
-            co
+            M
           </span>
-          <span>career-ops <span className="text-muted">marketplace</span></span>
+          <span>Marketplace</span>
         </Link>
         <nav className="flex items-center gap-1 text-sm">
           {!user ? (

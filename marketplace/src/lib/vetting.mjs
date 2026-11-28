@@ -135,7 +135,7 @@ export function evaluateVetting(profile, assessments) {
       detail: quiz.bestPct == null
         ? "Not taken"
         : `${quiz.passed ? "Passed" : "Below threshold"} at ${quiz.bestPct}%${quiz.subject ? ` (${quiz.subject})` : ""} — pass mark ${SKILLS_CHECK_PASS_PCT}%`,
-      honestNote: "A short in-app quiz on skills you listed. Not a third-party certification or a career-ops A–F evaluation.",
+      honestNote: "A short in-app quiz on skills you listed. Not a third-party certification.",
     },
   ];
 

@@ -11,8 +11,7 @@ export default async function LandingPage() {
       <SiteHeader user={user} />
       <main>
         <section className="mx-auto max-w-6xl px-4 pb-16 pt-14">
-          <p className="text-sm font-medium text-brand-text">Experimental MVP · local-only · built on career-ops</p>
-          <h1 className="mt-4 max-w-3xl font-serif text-5xl leading-[1.1] text-landing sm:text-6xl">
+          <h1 className="max-w-3xl font-serif text-5xl leading-[1.1] text-landing sm:text-6xl">
             High-signal hiring.<br />Honest matching.
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-muted">
@@ -35,9 +34,9 @@ export default async function LandingPage() {
             <Badge tone="brand">Job seekers</Badge>
             <h2 className="mt-3 font-serif text-3xl text-landing">Find roles worth the night</h2>
             <ul className="mt-4 space-y-2 text-sm text-muted">
-              <li>Build a profile from the same shape career-ops uses in <code className="text-foreground">cv.md</code>.</li>
-              <li>Browse openings and see a skill-overlap score from <code className="text-foreground">jd-skill-gap.mjs</code> — not a guessed “AI match %”.</li>
-              <li>Express interest only once you are vetted. Quality over volume; the CLI never auto-submits, and neither do we.</li>
+              <li>Build a profile with summary, experience, and skills.</li>
+              <li>Browse openings and see a skill-overlap score — not a guessed “AI match %”.</li>
+              <li>Express interest only once you are vetted. Quality over volume; nothing is auto-submitted.</li>
             </ul>
             <Link href="/signup?role=seeker" className={cn(buttonVariants(), "mt-6")}>Create a seeker account</Link>
           </Card>
@@ -56,10 +55,9 @@ export default async function LandingPage() {
         <section className="mx-auto max-w-6xl px-4 pb-16">
           <h2 className="font-serif text-3xl text-landing">What “vetted” means here</h2>
           <p className="mt-3 max-w-3xl text-muted">
-            career-ops was built so candidates could choose companies, not so anyone
-            could launder guesses into facts. The marketplace inherits that rule.
             A vetted badge means the checks below passed. It does <em>not</em> mean we
-            called an employer or logged into LinkedIn.
+            called an employer or logged into LinkedIn, and it does not turn guesses
+            into facts.
           </p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
@@ -76,7 +74,7 @@ export default async function LandingPage() {
           </div>
           <p className="mt-4 text-sm text-faint">
             Required: the first two. Vetted = both required checks plus at least one optional, so 3 of 4.
-            Fit scores reuse career-ops skill extraction; they are not the A–F evaluation in <code>modes/oferta.md</code>.
+            Fit scores are skill-overlap from named skills on the profile; they are not a full evaluation.
           </p>
         </section>
 
@@ -110,7 +108,7 @@ export default async function LandingPage() {
         </section>
       </main>
       <footer className="border-t border-border py-8 text-center text-xs text-faint">
-        Built on the open-source career-ops agent. Local MVP. Never auto-submits an application.
+        Never auto-submits an application.
       </footer>
     </div>
   );

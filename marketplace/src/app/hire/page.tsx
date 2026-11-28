@@ -22,8 +22,8 @@ export default async function HireHome() {
         <Link href="/hire/roles/new" className={cn(buttonVariants())}>Post a role</Link>
       </div>
       <p className="max-w-2xl text-sm text-muted">
-        Leads are candidates who passed vetting. Fit is skill-overlap from career-ops
-        classifiers, with the reasons shown. Example people are labeled.
+        Leads are candidates who passed vetting. Fit is skill-overlap, with the
+        reasons shown. Example people are labeled.
       </p>
       {cards.length === 0 ? (
         <Card>

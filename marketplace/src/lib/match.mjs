@@ -131,8 +131,8 @@ export function matchCandidateToRole(profile, role) {
     caveats,
     source,
     methodology:
-      "Skill-overlap from career-ops jd-skill-gap.mjs (zero-LLM). " +
-      "Not a full A–F evaluation (modes/oferta.md), which needs an AI CLI and writes a report.",
+      "Skill-overlap from named skills on the profile (zero-LLM). " +
+      "Not a full scored evaluation.",
   };
 }
 

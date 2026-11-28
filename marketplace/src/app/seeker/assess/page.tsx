@@ -21,7 +21,7 @@ export default async function AssessPage({
         <h1 className="font-serif text-4xl text-landing">Skills check</h1>
         <p className="mt-3 text-sm text-muted">
           Five questions drawn from skills on your profile (or a general set if none match).
-          Pass mark 70%. This is an in-app quiz, not a third-party certification and not a career-ops A–F score.
+          Pass mark 70%. This is an in-app quiz, not a third-party certification.
         </p>
       </div>
       {q.done ? (

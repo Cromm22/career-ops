@@ -26,8 +26,7 @@ export default async function ProfilePage({
         <h1 className="font-serif text-4xl text-landing">Profile</h1>
         {profile.example ? <ExampleBadge /> : null}
         <p className="text-sm text-muted">
-          Fields map onto the career-ops CV shape (summary, experience, skills) so matching can reuse
-          the same classifier. Claims you type are yours; we do not invent them.
+          Fields follow a CV shape (summary, experience, skills). Claims you type are yours; we do not invent them.
         </p>
         <VettingPanel vetting={vetting} showCtas />
       </div>

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "career-ops marketplace",
+  title: "Marketplace",
   description:
-    "A two-sided career marketplace MVP: job seekers find fitting roles; hiring managers get vetted, high-signal leads. Built on career-ops matching.",
+    "A two-sided marketplace: job seekers find fitting roles; hiring managers get vetted, high-signal leads.",
 };
 
 export const dynamic = "force-dynamic";

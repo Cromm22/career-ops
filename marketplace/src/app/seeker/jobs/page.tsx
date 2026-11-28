@@ -32,7 +32,7 @@ export default async function JobsPage({
       <div>
         <h1 className="font-serif text-4xl text-landing">Open roles</h1>
         <p className="mt-2 text-sm text-muted">
-          Scores are skill-overlap from career-ops <code>jd-skill-gap.mjs</code>, not a full evaluation.
+          Scores are skill-overlap from named skills on your profile, not a full evaluation.
           Example postings are marked.
         </p>
       </div>
