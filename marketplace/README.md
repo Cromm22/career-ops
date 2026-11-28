@@ -1,6 +1,6 @@
-# career-ops marketplace (experimental MVP)
+# Vettd
 
-A **two-sided career marketplace** built on this repository: job seekers find and express interest in roles; hiring managers post openings and see **vetted** candidate leads, with an inspectable reason each one fits.
+**Vettd** connects job seekers with hiring managers: seekers find and express interest in roles; hiring managers see **vetted** candidate leads, with an inspectable reason each one fits. The app lives in `marketplace/` in this repository.
 
 It is **not** the local-first dashboard in `web/`. That app is a view over one person's `cv.md` and tracker. This app is a small multi-user product with its own JSON store. It does not ship through `update-system.mjs`.
 

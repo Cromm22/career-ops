@@ -1,8 +1,8 @@
 {
-  "name": "@career-ops/marketplace",
+  "name": "vettd",
   "version": "0.1.0",
   "private": true,
-  "description": "Experimental two-sided career marketplace MVP on top of career-ops matching.",
+  "description": "Vettd — job seekers find fitting roles; hiring managers get vetted leads.",
   "scripts": {
     "dev": "node server.mjs dev",
     "build": "next build",

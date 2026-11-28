@@ -12,7 +12,7 @@ export default async function ApplicationsPage() {
     <div className="space-y-6">
       <h1 className="font-serif text-4xl text-landing">Interest you sent</h1>
       <p className="text-sm text-muted">
-        Recorded in this marketplace only. Nothing was submitted to an employer ATS.
+        Recorded on Vettd only. Nothing was submitted to an employer ATS.
       </p>
       {rows.length === 0 ? (
         <p className="text-sm text-muted">No interest recorded yet.</p>

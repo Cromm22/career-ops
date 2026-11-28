@@ -26,9 +26,9 @@ if (!hasHost) args.push("-H", "127.0.0.1");
 if (!hasPort) args.push("-p", process.env.PORT || "3001");
 
 if (!hasHost) {
-  console.error("career-ops marketplace: binding 127.0.0.1 — loopback only.");
+  console.error("Vettd: binding 127.0.0.1 — loopback only.");
 } else {
-  console.error("career-ops marketplace: -H/--hostname supplied, so next chooses the bind.");
+  console.error("Vettd: -H/--hostname supplied, so next chooses the bind.");
 }
 
 let nextEntry;
@@ -36,7 +36,7 @@ try {
   const manifest = requireHere.resolve("next/package.json");
   nextEntry = join(dirname(manifest), requireHere(manifest).bin.next);
 } catch (err) {
-  console.error("career-ops marketplace: next is not installed. Run npm ci in marketplace/.");
+  console.error("Vettd: next is not installed. Run npm ci in marketplace/.");
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);
 }

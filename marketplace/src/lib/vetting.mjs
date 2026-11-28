@@ -117,7 +117,7 @@ export function evaluateVetting(profile, assessments) {
       required: true,
       passed: history.solid >= 1,
       detail: `${history.solid} role(s) with employer, title, start date, and at least one responsibility`,
-      honestNote: "Self-attested. This marketplace does not contact employers or confirm employment.",
+      honestNote: "Self-attested. Vettd does not contact employers or confirm employment.",
     },
     {
       id: "linkedin-url",

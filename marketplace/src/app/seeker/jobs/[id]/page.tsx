@@ -51,7 +51,7 @@ export default async function JobDetailPage({
         <Card>
           <h2 className="font-medium">Express interest</h2>
           <p className="mt-2 text-sm text-muted">
-            This records interest in the marketplace. It does not submit an application to the employer.
+            This records interest on Vettd. It does not submit an application to the employer.
           </p>
           {q.error ? <p className="mt-3 text-sm text-red-800">{q.error}</p> : null}
           {q.applied || existing ? (
