@@ -1,0 +1,116 @@
+{
+  "note": "EXAMPLE DATA. Fictional people and companies for local demos. Not real candidates or employers.",
+  "users": [
+    {
+      "id": "usr_seeker_jordan",
+      "email": "jordan@example.com",
+      "role": "seeker",
+      "demoPassword": "example-seeker",
+      "createdAt": "2026-10-01T12:00:00.000Z"
+    }
+  ],
+  "profiles": [
+    {
+      "userId": "usr_seeker_jordan",
+      "fullName": "Jordan Hale",
+      "email": "jordan@example.com",
+      "linkedin": "https://linkedin.com/in/example-jordan-hale",
+      "cvFileName": "jordan-hale-example.md",
+      "cvText": "# Jordan Hale\n\n**Location:** Austin, TX (example)\n**Email:** jordan@example.com\n**LinkedIn:** https://linkedin.com/in/example-jordan-hale\n\nML platform engineer — fraud, ranking, and internal MLOps\n\n## Professional Summary\n\nExample candidate: six years building production ML systems at a fictional fintech. Led an ML platform from two models to a dozen in production, including a real-time fraud pipeline and an internal model registry. This profile is demo data, not a real person.\n\n## Experience\n\n### TechFin Corp (example) — Austin, TX\n\n**Senior ML Engineer / ML Platform Lead**\n2020–2024\n\n- Led a 3-engineer ML platform: model registry, feature store, deployment CI\n- Designed a real-time fraud pipeline (Kafka → features → inference)\n- Cut model deployment from weeks to hours with SageMaker + GitHub Actions\n\n### DataStartup Inc (example) — Remote\n\n**ML Engineer**\n2018–2020\n\n- Built an NLP document classifier with BERT fine-tuning\n- Set up experiment tracking in MLflow\n\n## Skills\n\n- Python, PyTorch, Kubernetes, AWS, SageMaker, Kafka, SQL, TypeScript\n",
+      "workLocations": ["Austin, TX", "Remote (US)"],
+      "workModes": ["hybrid", "remote"],
+      "compFloorUsd": null,
+      "levels": ["senior", "staff-principal"],
+      "prioritize": ["applied AI", "fintech"],
+      "avoid": [],
+      "companySizes": ["startup-lt-50", "50-500"],
+      "onboardingStep": 8,
+      "onboardingComplete": true,
+      "tailored": {},
+      "example": true
+    }
+  ],
+  "roles": [
+    {
+      "id": "role_northwind_ml",
+      "company": "Northwind Labs (example)",
+      "title": "Senior ML Platform Engineer",
+      "location": "Austin, TX or remote (US)",
+      "workMode": "hybrid",
+      "level": "senior",
+      "companySize": "startup-lt-50",
+      "industry": "applied AI",
+      "summary": "Example role: own the internal ML platform — training, registry, and deployment — for a small applied-AI lab.",
+      "description": "You would work with research and product engineers to get models into production without a two-week ticket queue. This posting is fictional demo data.",
+      "requirements": [
+        "Python",
+        "PyTorch or similar training stack",
+        "Kubernetes",
+        "AWS",
+        "Experience shipping models past a notebook",
+        "SQL"
+      ],
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "example": true
+    },
+    {
+      "id": "role_northwind_backend",
+      "company": "Northwind Labs (example)",
+      "title": "Staff Backend Engineer",
+      "location": "Remote (US)",
+      "workMode": "remote",
+      "level": "staff-principal",
+      "companySize": "startup-lt-50",
+      "industry": "applied AI",
+      "summary": "Example role: the systems under the ML platform — APIs, queues, and the boring reliability work.",
+      "description": "Fictional opening for the demo. Looking for someone who has owned production services, not a title match alone.",
+      "requirements": [
+        "Go or TypeScript",
+        "PostgreSQL",
+        "Kafka or similar queues",
+        "Kubernetes",
+        "AWS"
+      ],
+      "createdAt": "2026-11-02T12:00:00.000Z",
+      "example": true
+    },
+    {
+      "id": "role_harbor_design",
+      "company": "Harbor Health (example)",
+      "title": "Product Designer",
+      "location": "Chicago, IL or remote",
+      "workMode": "hybrid",
+      "industry": "health",
+      "summary": "Example role: design the next version of a clinician workflow product.",
+      "description": "Demo posting. Emphasis on accessibility and research with people who actually do the job.",
+      "requirements": [
+        "Figma",
+        "Product Design",
+        "Accessibility",
+        "User Research",
+        "Experience with B2B or clinical tools"
+      ],
+      "createdAt": "2026-11-03T12:00:00.000Z",
+      "example": true
+    },
+    {
+      "id": "role_harbor_ai",
+      "company": "Harbor Health (example)",
+      "title": "Applied AI Engineer",
+      "location": "Remote (US)",
+      "workMode": "remote",
+      "industry": "health",
+      "summary": "Example role: put language models behind existing clinical admin workflows, with evaluation you can defend.",
+      "description": "Fictional. We want someone who has shipped evals, not a slide deck of agents.",
+      "requirements": [
+        "Python",
+        "PyTorch",
+        "SQL",
+        "Experience evaluating LLM applications",
+        "AWS"
+      ],
+      "createdAt": "2026-11-04T12:00:00.000Z",
+      "example": true
+    }
+  ]
+}

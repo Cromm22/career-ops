@@ -109,9 +109,11 @@ const REPO_ONLY = ['SIGNATURES.md'];
 
 // Trees that live in the repo but deliberately OUTSIDE the updater's world:
 // web/ is the experimental web UI — its own release-please component, never
-// shipped by update-system.mjs, never in the npm package. Excluding it here is
-// part of that isolation contract, not a coverage gap.
-const EXCLUDE_PREFIXES = ['web/'];
+// shipped by update-system.mjs, never in the npm package. marketplace/ is the
+// two-sided marketplace MVP, isolated the same way: it is not a CLI install
+// artifact. Excluding them here is part of that isolation contract, not a
+// coverage gap.
+const EXCLUDE_PREFIXES = ['web/', 'marketplace/'];
 
 function covered(file) {
   // If explicitly excluded, it is covered
@@ -181,6 +183,8 @@ if (process.argv.includes('--self-test')) {
   assert(covered('providers-sibling/justjoin.mjs') === false, 'providers-sibling/justjoin.mjs must NOT be covered');
   assert(covered('web/package.json') === true, 'web/ tree must be covered (isolation-contract prefix exclude)');
   assert(covered('web-dashboard/index.html') === false, 'web-dashboard/ must NOT ride the web/ prefix exclude');
+  assert(covered('marketplace/package.json') === true, 'marketplace/ tree must be covered (isolation-contract prefix exclude)');
+  assert(covered('marketplace-extra/index.html') === false, 'marketplace-extra/ must NOT ride the marketplace/ prefix exclude');
   assert(covered('.npmignore') === true, '.npmignore must be covered (excluded)');
   // Asserted through the MECHANISM as well as covered(): if SIGNATURES.md ever
   // went back into SYSTEM_PATHS, covered() would still answer true while the

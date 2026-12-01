@@ -1,0 +1,42 @@
+name: Marketplace CI
+
+# Informative: not a required check for the core. Mirrors web-ci.yml isolation.
+on:
+  pull_request:
+    paths:
+      - 'marketplace/**'
+      - '.github/workflows/marketplace-ci.yml'
+      - 'jd-skill-gap.mjs'
+      - 'skill-extract.mjs'
+  push:
+    branches: [main]
+    paths:
+      - 'marketplace/**'
+      - '.github/workflows/marketplace-ci.yml'
+      - 'jd-skill-gap.mjs'
+      - 'skill-extract.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  marketplace:
+    name: marketplace test + typecheck + build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: marketplace
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: marketplace/package-lock.json
+      - name: Install core dependencies
+        run: npm install --ignore-scripts
+        working-directory: .
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+      - run: npm run build

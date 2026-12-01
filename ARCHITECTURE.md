@@ -65,6 +65,9 @@ Safely pulls new system files from upstream without touching user data. It backs
 ### Dashboard (optional)
 A standalone Go TUI under `dashboard/` for browsing the pipeline. Isolated from the core — never required.
 
+### Web UI and marketplace (optional, isolated)
+`web/` is the local-first dashboard over the user's own files. `marketplace/` is a separate two-sided MVP (seekers + hiring managers) that reuses `jd-skill-gap.mjs` / `skill-extract.mjs` for overlap scores. Both sit in `EXCLUDE_PREFIXES` and are not shipped by `update-system.mjs`.
+
 ## Data flow (a typical run)
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/architecture-data-flow-dark.svg"><img src="docs/architecture-data-flow-light.svg" alt="Data flow of a typical run: scan (scan.mjs) adds URLs to data/pipeline.md; evaluate (oferta.md with cv.md) writes reports/NNN-*.md and a row in the tracker, data/applications.md, which links the report; then you apply: you review and click Submit yourself." width="760"></picture></p>

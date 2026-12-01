@@ -1,0 +1,11 @@
+export const STEP_COUNT: 8;
+export const LEVELS: ReadonlyArray<{ id: string; label: string }>;
+export const COMPANY_SIZES: ReadonlyArray<{ id: string; label: string }>;
+export const WORK_MODES: ReadonlyArray<{ id: string; label: string }>;
+export const STEP_TITLES: readonly string[];
+export function looksLikeLinkedInProfile(url: string | undefined): boolean;
+export function parseTags(value: string | undefined): string[];
+export function levelLabel(id: string): string;
+export function sizeLabel(id: string): string;
+export function onboardingComplete(profile: object | null | undefined): boolean;
+export function nextOnboardingStep(profile: object | null | undefined): number;
