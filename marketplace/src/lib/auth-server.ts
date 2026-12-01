@@ -1,11 +1,12 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE, SESSION_MAX_AGE_S, signSession, verifySession } from "./session.mjs";
+import type { PublicUser } from "./marketplace-types";
 import { findUserById, getOrCreateSecret, loadStore, publicUser } from "./store.mjs";
 
 export type Session = {
   userId: string;
-  role: "seeker" | "hiring";
+  role: "seeker";
   email: string;
   exp: number;
 };
@@ -15,7 +16,7 @@ export async function readSession(): Promise<Session | null> {
   return verifySession(token, getOrCreateSecret());
 }
 
-export async function currentUser() {
+export async function currentUser(): Promise<PublicUser | null> {
   const session = await readSession();
   if (!session) return null;
   const store = await loadStore();
@@ -23,17 +24,14 @@ export async function currentUser() {
   return publicUser(user);
 }
 
-export async function requireUser(role?: "seeker" | "hiring") {
+export async function requireUser(): Promise<PublicUser> {
   const user = await currentUser();
-  if (!user) redirect(`/login?next=${role === "hiring" ? "/hire" : "/seeker"}`);
-  if (role && user.role !== role) {
-    redirect(user.role === "hiring" ? "/hire" : "/seeker");
-  }
+  if (!user) redirect("/login?next=/seeker");
   return user;
 }
 
-export async function writeSessionCookie(user: { id: string; role: "seeker" | "hiring"; email: string }) {
-  const token = signSession({ userId: user.id, role: user.role, email: user.email }, getOrCreateSecret());
+export async function writeSessionCookie(user: { id: string; role?: string; email: string }) {
+  const token = signSession({ userId: user.id, role: "seeker", email: user.email }, getOrCreateSecret());
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+const HERO =
+  "Vettd gives job seekers a guided path to real roles that actually fit. Upload your resume, tell us what you want, and see every role scored against your actual experience, not a guessed match.";
+
 export const metadata: Metadata = {
   title: "Vettd",
-  description:
-    "Vettd connects job seekers with hiring managers. Seekers get a guided path to real roles that actually fit. Hiring managers see candidates who passed an explicit, inspectable bar, not a pile of unverified CVs.",
+  description: HERO,
 };
 
 export const dynamic = "force-dynamic";

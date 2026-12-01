@@ -1,21 +1,34 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { gradeAnswers, pickQuestions } from "@/lib/assess.mjs";
 import { clearSessionCookie, requireUser, writeSessionCookie } from "@/lib/auth-server";
+import { extractResumeFile } from "@/lib/extract-resume.mjs";
+import {
+  COMPANY_SIZES,
+  LEVELS,
+  WORK_MODES,
+  looksLikeLinkedInProfile,
+  parseTags,
+} from "@/lib/onboarding.mjs";
+import { nowIso } from "@/lib/ids.mjs";
 import {
   authenticate,
-  createRole,
-  expressInterest,
   findProfile,
+  listOpenRoles,
   loadStore,
-  recordAssessment,
   registerUser,
+  saveTailoredDrafts,
   upsertProfile,
 } from "@/lib/store.mjs";
+import { tailorResume } from "@/lib/tailor.mjs";
 
 function str(form: FormData, key: string) {
   return String(form.get(key) || "").trim();
+}
+
+function picked(form: FormData, key: string, allowed: string[]) {
+  const allow = new Set(allowed);
+  return form.getAll(key).map((v) => String(v)).filter((v) => allow.has(v));
 }
 
 export async function loginAction(formData: FormData) {
@@ -30,21 +43,20 @@ export async function loginAction(formData: FormData) {
   }
   await writeSessionCookie(user);
   if (next.startsWith("/") && !next.startsWith("//")) redirect(next);
-  redirect(user.role === "hiring" ? "/hire" : "/seeker");
+  redirect("/seeker");
 }
 
 export async function signupAction(formData: FormData) {
   const result = await registerUser({
     email: str(formData, "email"),
     password: String(formData.get("password") || ""),
-    role: str(formData, "role") as "seeker" | "hiring",
     fullName: str(formData, "fullName"),
-  }) as { ok: boolean; error?: string; user?: { id: string; email: string; role: "seeker" | "hiring" } };
+  }) as { ok: boolean; error?: string; user?: { id: string; email: string; role: "seeker" } };
   if (!result.ok || !result.user) {
     redirect(`/signup?error=${encodeURIComponent(result.error || "Could not create account")}`);
   }
   await writeSessionCookie(result.user);
-  redirect(result.user.role === "hiring" ? "/hire/roles/new" : "/seeker/profile");
+  redirect("/seeker/onboard?step=1");
 }
 
 export async function logoutAction() {
@@ -52,82 +64,136 @@ export async function logoutAction() {
   redirect("/");
 }
 
-function listField(value: string) {
-  return value
-    .split(/[,;\n]+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+function onboardError(step: number, message: string): never {
+  redirect(`/seeker/onboard?step=${step}&error=${encodeURIComponent(message)}`);
 }
 
-export async function saveProfileAction(formData: FormData) {
-  const user = await requireUser("seeker");
-  const experience = [0, 1, 2].map((i) => ({
-    employer: str(formData, `exp-${i}-employer`),
-    title: str(formData, `exp-${i}-title`),
-    location: str(formData, `exp-${i}-location`),
-    start: str(formData, `exp-${i}-start`),
-    end: str(formData, `exp-${i}-end`),
-    bullets: listField(str(formData, `exp-${i}-bullets`)),
-  })).filter((j) => j.employer || j.title);
+export async function saveResumeAction(formData: FormData) {
+  const user = await requireUser();
+  const store = await loadStore();
+  const current = findProfile(store, user.id);
+  const file = formData.get("resume");
+  const hasFile = file instanceof File && file.size > 0;
+  if (!hasFile) {
+    if (String(current?.cvText || "").trim()) {
+      await upsertProfile(user.id, { onboardingStep: 2, onboardingComplete: false });
+      redirect("/seeker/onboard?step=2");
+    }
+    onboardError(1, "Upload a PDF, DOCX, or TXT resume.");
+  }
+  try {
+    const extracted = await extractResumeFile(file as File);
+    await upsertProfile(user.id, {
+      cvText: extracted.text,
+      cvFileName: extracted.fileName,
+      onboardingStep: 2,
+      onboardingComplete: false,
+    });
+  } catch (err) {
+    onboardError(1, err instanceof Error ? err.message : "Could not read that file.");
+  }
+  redirect("/seeker/onboard?step=2");
+}
 
+export async function saveLinkedInAction(formData: FormData) {
+  const user = await requireUser();
+  const linkedin = str(formData, "linkedin");
+  if (linkedin && !looksLikeLinkedInProfile(linkedin)) {
+    onboardError(2, "Use a linkedin.com/in/… URL, or leave the field blank.");
+  }
+  await upsertProfile(user.id, { linkedin, onboardingStep: 3, onboardingComplete: false });
+  redirect("/seeker/onboard?step=3");
+}
+
+export async function saveLocationsAction(formData: FormData) {
+  const user = await requireUser();
+  const workLocations = parseTags(str(formData, "locations"));
+  const workModes = picked(formData, "workMode", WORK_MODES.map((m) => m.id));
+  await upsertProfile(user.id, { workLocations, workModes, onboardingStep: 4, onboardingComplete: false });
+  redirect("/seeker/onboard?step=4");
+}
+
+export async function saveCompAction(formData: FormData) {
+  const user = await requireUser();
+  const raw = str(formData, "compFloorUsd").replace(/[$,\s]/g, "");
+  if (!raw) {
+    await upsertProfile(user.id, { compFloorUsd: null, onboardingStep: 5, onboardingComplete: false });
+    redirect("/seeker/onboard?step=5");
+  }
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) {
+    onboardError(4, "Enter a number in USD, or leave it blank.");
+  }
+  await upsertProfile(user.id, { compFloorUsd: Math.round(n), onboardingStep: 5, onboardingComplete: false });
+  redirect("/seeker/onboard?step=5");
+}
+
+export async function saveLevelsAction(formData: FormData) {
+  const user = await requireUser();
+  const levels = picked(formData, "level", LEVELS.map((l) => l.id));
+  await upsertProfile(user.id, { levels, onboardingStep: 6, onboardingComplete: false });
+  redirect("/seeker/onboard?step=6");
+}
+
+export async function savePrioritizeAction(formData: FormData) {
+  const user = await requireUser();
   await upsertProfile(user.id, {
-    fullName: str(formData, "fullName"),
-    headline: str(formData, "headline"),
-    location: str(formData, "location"),
-    summary: str(formData, "summary"),
-    linkedin: str(formData, "linkedin"),
-    github: str(formData, "github"),
-    skills: listField(str(formData, "skills")),
-    targetRoles: listField(str(formData, "targetRoles")),
-    experience,
-    email: user.email,
-    example: false,
+    prioritize: parseTags(str(formData, "prioritize")),
+    onboardingStep: 7,
+    onboardingComplete: false,
   });
-  redirect("/seeker/profile?saved=1");
+  redirect("/seeker/onboard?step=7");
 }
 
-export async function applyAction(formData: FormData) {
-  const user = await requireUser("seeker");
-  const roleId = str(formData, "roleId");
-  const note = str(formData, "note");
-  const result = await expressInterest({ seekerUserId: user.id, roleId, note });
-  if (!result.ok) {
-    redirect(`/seeker/jobs/${roleId}?error=${encodeURIComponent(result.error || "Could not apply")}`);
-  }
-  redirect(`/seeker/jobs/${roleId}?applied=1`);
-}
-
-export async function createRoleAction(formData: FormData) {
-  const user = await requireUser("hiring");
-  const title = str(formData, "title");
-  const company = str(formData, "company");
-  if (!title || !company) {
-    redirect("/hire/roles/new?error=Title%20and%20company%20are%20required");
-  }
-  const role = await createRole(user.id, {
-    title,
-    company,
-    location: str(formData, "location"),
-    workMode: str(formData, "workMode"),
-    summary: str(formData, "summary"),
-    description: str(formData, "description"),
-    requirementsText: str(formData, "requirements"),
+export async function saveAvoidAction(formData: FormData) {
+  const user = await requireUser();
+  await upsertProfile(user.id, {
+    avoid: parseTags(str(formData, "avoid")),
+    onboardingStep: 8,
+    onboardingComplete: false,
   });
-  redirect(`/hire/roles/${(role as { id: string }).id}`);
+  redirect("/seeker/onboard?step=8");
 }
 
-export async function submitAssessmentAction(formData: FormData) {
-  const user = await requireUser("seeker");
+export async function saveSizesAction(formData: FormData) {
+  const user = await requireUser();
+  const companySizes = picked(formData, "companySize", COMPANY_SIZES.map((s) => s.id));
+  await upsertProfile(user.id, {
+    companySizes,
+    onboardingStep: 8,
+    onboardingComplete: true,
+  });
+  redirect("/seeker/results");
+}
+
+export async function tailorSelectedAction(formData: FormData) {
+  const user = await requireUser();
   const store = await loadStore();
   const profile = findProfile(store, user.id);
-  const ids = str(formData, "questionIds").split(",").filter(Boolean);
-  const answers: Record<string, number> = {};
-  for (const id of ids) {
-    const raw = formData.get(`q-${id}`);
-    if (raw != null && String(raw) !== "") answers[id] = Number(raw);
+  if (!profile || !String(profile.cvText || "").trim()) {
+    redirect("/seeker/onboard?step=1");
   }
-  const result = gradeAnswers(answers, ids);
-  const subject = pickQuestions(profile?.skills || []).map((q) => q.skills[0]).join(", ");
-  await recordAssessment(user.id, result, subject || "listed-skills");
-  redirect(`/seeker/assess?done=1&pct=${result.scorePct}&passed=${result.passed ? "1" : "0"}`);
+  const selected = formData.getAll("roleId").map((v) => String(v)).filter(Boolean);
+  if (selected.length === 0) {
+    redirect("/seeker/tailor?error=" + encodeURIComponent("Pick at least one role."));
+  }
+  const roles = await listOpenRoles();
+  const drafts: Record<string, { markdown: string; method: string; at: string; roleTitle?: string; company?: string }> = {};
+  for (const roleId of selected) {
+    const role = roles.find((r: { id: string }) => r.id === roleId);
+    if (!role) continue;
+    const result = await tailorResume(profile, role);
+    drafts[role.id] = {
+      markdown: result.markdown,
+      method: result.method,
+      at: nowIso(),
+      roleTitle: role.title,
+      company: role.company,
+    };
+  }
+  if (Object.keys(drafts).length === 0) {
+    redirect("/seeker/tailor?error=" + encodeURIComponent("Those roles were not found."));
+  }
+  await saveTailoredDrafts(user.id, drafts);
+  redirect("/seeker/tailor?done=1");
 }

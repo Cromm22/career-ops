@@ -51,7 +51,7 @@ test("an ML profile scores higher on an ML role than on a design role", () => {
   assert.ok(ml.score > design.score, `expected ML ${ml.score} > design ${design.score}`);
   assert.ok(ml.gaps.existing.length >= 3, `existing skills: ${ml.gaps.existing.join(",")}`);
   assert.match(ml.methodology, /Skill-overlap/);
-  assert.match(ml.methodology, /Not a full scored evaluation/);
+  assert.match(ml.methodology, /Not a guessed match percentage/);
 });
 
 test("profile markdown keeps a Skills heading so classifySkillGaps can split named skills", () => {

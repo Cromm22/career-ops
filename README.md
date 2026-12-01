@@ -517,7 +517,7 @@ Features: 10 filter tabs, 8 sort modes, grouped/flat view, lazy-loaded previews,
 
 There is also an **experimental web UI** (alpha and opt-in: nothing runs unless you start it): see [`web/README.md`](web/README.md).
 
-**Vettd** is a separate two-sided hiring app (job seekers + hiring managers, with honest vetting) in [`marketplace/`](marketplace/README.md). It is not the local dashboard, does not ship via `update-system.mjs`, and does not auto-submit applications. Local JSON store, or Vercel Blob when deployed (Root Directory `marketplace/`). Setup: [`marketplace/README.md`](marketplace/README.md).
+**Vettd** is a job-seeker app in [`marketplace/`](marketplace/README.md): upload a resume, answer a short preference questionnaire, and see listed roles scored against the uploaded CV. It is not the local dashboard, does not ship via `update-system.mjs`, and does not auto-submit applications. Local JSON store, or Vercel Blob when deployed (Root Directory `marketplace/`). Setup: [`marketplace/README.md`](marketplace/README.md).
 
 ## Project Structure
 
@@ -551,7 +551,7 @@ career-ops/
 │   └── batch-runner.sh          # Orchestrator script
 ├── dashboard/                   # Go TUI pipeline viewer
 ├── web/                         # Experimental local-first dashboard (opt-in)
-├── marketplace/                 # Vettd — two-sided hiring app (opt-in)
+├── marketplace/                 # Vettd — job-seeker matching app (opt-in)
 ├── data/                        # Your tracking data (gitignored)
 ├── reports/                     # Evaluation reports (gitignored)
 ├── output/                      # Generated PDFs (gitignored)

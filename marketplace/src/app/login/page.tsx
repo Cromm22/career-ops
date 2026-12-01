@@ -11,7 +11,7 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string; next?: string }>;
 }) {
   const user = await currentUser();
-  if (user) redirect(user.role === "hiring" ? "/hire" : "/seeker");
+  if (user) redirect("/seeker");
   const params = await searchParams;
   return (
     <div className="min-h-screen dot-bg">
@@ -20,7 +20,7 @@ export default async function LoginPage({
         <div>
           <h1 className="font-serif text-4xl text-landing">Sign in</h1>
           <p className="mt-3 text-muted">
-            Local accounts only. Demo logins are labeled example data and live in a JSON file on this machine.
+            Local accounts only. The demo login is labeled example data and lives in a JSON file on this machine.
           </p>
         </div>
         <Card>
@@ -40,7 +40,7 @@ export default async function LoginPage({
           </p>
           <div className="mt-6 rounded-lg border border-border bg-background p-3 text-xs text-muted">
             <ExampleBadge />
-            <p className="mt-2">jordan@example.com / example-seeker · hiring@example.com / example-hiring</p>
+            <p className="mt-2">jordan@example.com / example-seeker</p>
           </div>
         </Card>
       </main>

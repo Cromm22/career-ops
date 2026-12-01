@@ -4,6 +4,9 @@ import { SiteHeader } from "@/components/site-header";
 import { currentUser } from "@/lib/auth-server";
 import { cn } from "@/lib/cn";
 
+const HERO =
+  "Vettd gives job seekers a guided path to real roles that actually fit. Upload your resume, tell us what you want, and see every role scored against your actual experience, not a guessed match.";
+
 export default async function LandingPage() {
   const user = await currentUser();
   return (
@@ -11,98 +14,48 @@ export default async function LandingPage() {
       <SiteHeader user={user} />
       <main>
         <section className="mx-auto max-w-6xl px-4 pb-16 pt-14">
-          <h1 className="max-w-3xl font-serif text-5xl leading-[1.1] text-landing sm:text-6xl">
-            High-signal hiring.<br />Honest matching.
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg text-muted">
-            Vettd connects job seekers with hiring managers. Seekers get a guided path to real roles that actually fit. Hiring managers see candidates who passed an explicit, inspectable bar, not a pile of unverified CVs.
+          <p className="max-w-3xl font-serif text-3xl leading-snug text-landing sm:text-4xl">
+            {HERO}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/signup?role=seeker" className={cn(buttonVariants(), "rounded-full px-5 py-2.5")}>
+            <Link href="/signup" className={cn(buttonVariants(), "rounded-full px-5 py-2.5")}>
               I&apos;m looking for a job
             </Link>
-            <Link href="/signup?role=hiring" className={cn(buttonVariants({ variant: "outline" }), "rounded-full px-5 py-2.5")}>
-              I&apos;m hiring
+            <Link href="/login" className={cn(buttonVariants({ variant: "outline" }), "rounded-full px-5 py-2.5")}>
+              Sign in
             </Link>
           </div>
-        </section>
-
-        <section className="mx-auto grid max-w-6xl gap-6 px-4 pb-16 lg:grid-cols-2">
-          <Card id="seekers" className="bg-gradient-to-br from-brand/10 via-transparent to-transparent">
-            <Badge tone="brand">Job seekers</Badge>
-            <p className="mt-3 text-muted">
-              Build a profile with summary, experience, and skills.
-            </p>
-            <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-muted">
-              <li>Browse openings and see a skill overlap score not a guessed “AI match %”.</li>
-              <li>Express interest only once you are vetted. Quality over volume.</li>
-            </ul>
-            <Link href="/signup?role=seeker" className={cn(buttonVariants(), "mt-6")}>Create a seeker account</Link>
-          </Card>
-          <Card id="hiring" className="bg-gradient-to-bl from-brand/10 via-transparent to-transparent">
-            <Badge tone="info">Hiring managers</Badge>
-            <h2 className="mt-3 font-serif text-3xl text-landing">Leads you can defend</h2>
-            <ul className="mt-4 space-y-2 text-sm text-muted">
-              <li>Post a role with requirements a classifier can actually read.</li>
-              <li>See only <strong className="font-medium text-foreground">vetted</strong> candidates, with the checks that passed and why they fit this posting.</li>
-              <li>Vetting is a checklist, not theater: completeness, self-attested work history, optional LinkedIn URL format, optional skills quiz.</li>
-            </ul>
-            <Link href="/signup?role=hiring" className={cn(buttonVariants(), "mt-6")}>Create a hiring account</Link>
-          </Card>
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-16">
-          <h2 className="font-serif text-3xl text-landing">What “vetted” means here</h2>
-          <p className="mt-3 max-w-3xl text-muted">
-            A vetted badge means the checks below passed. It does <em>not</em> mean we
-            called an employer or logged into LinkedIn, and it does not turn guesses
-            into facts.
-          </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              ["Profile complete", "Name, headline, location, summary, skills, at least one role — typed by the candidate."],
-              ["Work history self-attested", "Employer, title, dates, a responsibility. We do not verify employment."],
-              ["LinkedIn URL (optional)", "Format check on linkedin.com/in/… only. Not identity proof."],
-              ["Skills quiz (optional)", "Short in-app questions on listed skills. Pass mark 70%. Not a certification."],
-            ].map(([title, body]) => (
-              <Card key={title} className="p-4">
-                <h3 className="font-medium">{title}</h3>
-                <p className="mt-2 text-sm text-muted">{body}</p>
-              </Card>
-            ))}
-          </div>
-          <p className="mt-4 text-sm text-faint">
-            Required: the first two. Vetted = both required checks plus at least one optional, so 3 of 4.
-            Fit scores are skill-overlap from named skills on the profile; they are not a full evaluation.
-          </p>
+          <Card id="seekers" className="bg-gradient-to-br from-brand/10 via-transparent to-transparent">
+            <Badge tone="brand">How it works</Badge>
+            <ul className="mt-4 list-disc space-y-2 pl-5 text-muted">
+              <li>Upload a resume (PDF, DOCX, or TXT). We extract the text and keep it as your CV.</li>
+              <li>Answer a few questions, one at a time: LinkedIn, location, pay floor, level, companies to prioritize or avoid, company size.</li>
+              <li>See every role scored against the text of your CV — skill-overlap from a classifier, not a guessed “AI match %”.</li>
+              <li>Pick the best-fit roles and download a tailored draft that only reorders and emphasizes what you already wrote.</li>
+            </ul>
+            <Link href="/signup" className={cn(buttonVariants(), "mt-6")}>Create an account</Link>
+          </Card>
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-20">
           <Card className="p-6">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-serif text-2xl text-landing">Try it with example accounts</h2>
+              <h2 className="font-serif text-2xl text-landing">Try it with an example account</h2>
               <ExampleBadge />
             </div>
             <p className="mt-2 max-w-3xl text-sm text-muted">
-              These people and companies are fictional. Use them to walk the flows.
+              This person and the listed roles are fictional. Use them to walk the flow.
               Do not reuse a password you use anywhere else — this MVP stores scrypt
               hashes in a local JSON file and is not production auth.
             </p>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-border bg-background p-4 text-sm">
-                <p className="font-medium">Job seeker (vetted)</p>
-                <p className="mt-1 text-muted">jordan@example.com</p>
-                <p className="font-mono text-xs text-faint">password: example-seeker</p>
-              </div>
-              <div className="rounded-xl border border-border bg-background p-4 text-sm">
-                <p className="font-medium">Hiring manager</p>
-                <p className="mt-1 text-muted">hiring@example.com</p>
-                <p className="font-mono text-xs text-faint">password: example-hiring</p>
-              </div>
+            <div className="mt-5 max-w-md rounded-xl border border-border bg-background p-4 text-sm">
+              <p className="font-medium">Job seeker</p>
+              <p className="mt-1 text-muted">jordan@example.com</p>
+              <p className="font-mono text-xs text-faint">password: example-seeker</p>
             </div>
-            <p className="mt-4 text-xs text-faint">
-              Riley Okonkwo (riley@example.com / example-seeker) is an incomplete example profile on purpose — they should not appear in hiring leads.
-            </p>
           </Card>
         </section>
       </main>

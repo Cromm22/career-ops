@@ -3,14 +3,14 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
- * @param {{userId: string, role: 'seeker' | 'hiring', email: string}} payload
+ * @param {{userId: string, role?: string, email: string}} payload
  * @param {string} secret
  * @returns {string}
  */
 export function signSession(payload, secret) {
   const body = Buffer.from(JSON.stringify({
     userId: payload.userId,
-    role: payload.role,
+    role: payload.role || "seeker",
     email: payload.email,
     exp: Date.now() + MAX_AGE_MS,
   }), "utf8").toString("base64url");
@@ -21,7 +21,7 @@ export function signSession(payload, secret) {
 /**
  * @param {string | undefined} token
  * @param {string} secret
- * @returns {{userId: string, role: 'seeker' | 'hiring', email: string, exp: number} | null}
+ * @returns {{userId: string, role: 'seeker', email: string, exp: number} | null}
  */
 export function verifySession(token, secret) {
   if (!token || typeof token !== "string") return null;
@@ -39,7 +39,8 @@ export function verifySession(token, secret) {
   } catch {
     return null;
   }
-  if (!payload?.userId || (payload.role !== "seeker" && payload.role !== "hiring")) return null;
+  if (!payload?.userId) return null;
+  payload.role = "seeker";
   if (!Number.isFinite(payload.exp) || payload.exp < Date.now()) return null;
   return payload;
 }

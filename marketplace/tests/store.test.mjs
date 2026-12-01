@@ -12,70 +12,63 @@ const {
   resetStore,
   registerUser,
   authenticate,
-  vettingFor,
-  leadsForRole,
-  expressInterest,
   findProfile,
   getOrCreateSecret,
+  listOpenRoles,
 } = await import("../src/lib/store.mjs");
 const { usesBlobStore } = await import("../src/lib/store-backend.mjs");
+const { onboardingComplete } = await import("../src/lib/onboarding.mjs");
+const { rankRolesForSeeker } = await import("../src/lib/rank.mjs");
 
 beforeEach(async () => {
   await resetStore();
 });
 
-test("first load seeds labeled example users, not real people", async () => {
+test("first load seeds a labeled example seeker, not real people", async () => {
   const store = await loadStore();
+  assert.ok(store.users.length >= 1);
   assert.ok(store.users.every((u) => u.example === true));
+  assert.ok(store.users.every((u) => u.role === "seeker"));
   assert.ok(store.profiles.every((p) => p.example === true));
   assert.ok(store.roles.every((r) => r.example === true));
   assert.ok(store.users.every((u) => u.passwordHash && !u.demoPassword));
+  assert.equal(store.users.some((u) => /hiring@/i.test(u.email)), false);
 });
 
 test("demo credentials authenticate", async () => {
   const store = await loadStore();
   const seeker = authenticate(store, "jordan@example.com", "example-seeker");
-  const hiring = authenticate(store, "hiring@example.com", "example-hiring");
   assert.equal(seeker.role, "seeker");
-  assert.equal(hiring.role, "hiring");
   assert.equal(authenticate(store, "jordan@example.com", "wrong-password"), null);
+  assert.equal(authenticate(store, "hiring@example.com", "example-hiring"), null);
 });
 
-test("Jordan is vetted; Riley is not", async () => {
+test("Jordan has a completed example onboarding with CV text", async () => {
   const store = await loadStore();
-  const jordan = vettingFor(store, "usr_seeker_jordan");
-  const riley = vettingFor(store, "usr_seeker_riley");
-  assert.equal(jordan.vetted, true);
-  assert.equal(riley.vetted, false);
+  const profile = findProfile(store, "usr_seeker_jordan");
+  assert.equal(onboardingComplete(profile), true);
+  assert.match(profile.cvText, /PyTorch/);
+  assert.equal(profile.example, true);
 });
 
-test("hiring leads for the ML role include Jordan and exclude Riley", async () => {
-  const { leads } = await leadsForRole("role_northwind_ml");
-  const ids = leads.map((l) => l.user.id);
-  assert.ok(ids.includes("usr_seeker_jordan"));
-  assert.ok(!ids.includes("usr_seeker_riley"));
-  const jordan = leads.find((l) => l.user.id === "usr_seeker_jordan");
-  assert.ok(jordan.match.score >= 3, `Jordan ML score ${jordan.match.score}`);
-  assert.equal(jordan.profile.example, true);
-  assert.ok(jordan.application, "seeded interest should surface on the lead");
-  assert.ok(!ids.includes("usr_seeker_sam") || leads.find((l) => l.user.id === "usr_seeker_sam").match.covered > 0);
+test("Jordan's CV scores higher on the ML role than the design role", async () => {
+  const store = await loadStore();
+  const profile = findProfile(store, "usr_seeker_jordan");
+  const roles = await listOpenRoles();
+  const ranked = rankRolesForSeeker(profile, roles);
+  assert.ok(ranked.length >= 2);
+  const ml = ranked.find((r) => r.role.id === "role_northwind_ml");
+  const design = ranked.find((r) => r.role.id === "role_harbor_design");
+  assert.ok(ml, "ML role should remain after filters");
+  assert.ok(design);
+  assert.ok(ml.score > design.score, `expected ML ${ml.score} > design ${design.score}`);
+  assert.equal(ranked[0].role.id, ml.role.id);
 });
 
-test("unvetted seekers cannot express interest", async () => {
-  const result = await expressInterest({
-    seekerUserId: "usr_seeker_riley",
-    roleId: "role_northwind_backend",
-    note: "hi",
-  });
-  assert.equal(result.ok, false);
-  assert.match(result.error, /vetted/i);
-});
-
-test("signup creates a non-example seeker", async () => {
+test("signup creates a non-example seeker who still needs onboarding", async () => {
   const result = await registerUser({
     email: "new.person@example.com",
     password: "a-real-enough-password",
-    role: "seeker",
     fullName: "New Person",
   });
   assert.equal(result.ok, true);
@@ -84,6 +77,7 @@ test("signup creates a non-example seeker", async () => {
   const profile = findProfile(store, result.user.id);
   assert.equal(profile.fullName, "New Person");
   assert.equal(profile.example, false);
+  assert.equal(onboardingComplete(profile), false);
 });
 
 test("session secret prefers MARKETPLACE_SESSION_SECRET", () => {

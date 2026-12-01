@@ -3,10 +3,10 @@ import { logoutAction } from "@/app/actions";
 import { buttonVariants } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
-type User = { id: string; email: string; role: "seeker" | "hiring"; example?: boolean } | null;
+type User = { id: string; email: string; role: "seeker"; example?: boolean } | null;
 
 export function SiteHeader({ user }: { user: User }) {
-  const home = user?.role === "hiring" ? "/hire" : user ? "/seeker" : "/";
+  const home = user ? "/seeker" : "/";
   return (
     <header className="sticky top-0 z-20 border-b border-border/80 bg-background/85 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
@@ -20,10 +20,7 @@ export function SiteHeader({ user }: { user: User }) {
           {!user ? (
             <>
               <Link href="/#seekers" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
-                Job seekers
-              </Link>
-              <Link href="/#hiring" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
-                Hiring
+                How it works
               </Link>
               <Link href="/login" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
                 Sign in
@@ -32,18 +29,11 @@ export function SiteHeader({ user }: { user: User }) {
                 Create account
               </Link>
             </>
-          ) : user.role === "seeker" ? (
-            <>
-              <Link href="/seeker/jobs" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>Jobs</Link>
-              <Link href="/seeker/profile" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>Profile</Link>
-              <Link href="/seeker/applications" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>Interest</Link>
-              <SignOut />
-            </>
           ) : (
             <>
-              <Link href="/hire/roles" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>Roles</Link>
-              <Link href="/hire/leads" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>Leads</Link>
-              <Link href="/hire/roles/new" className={cn(buttonVariants({ variant: "primary", size: "sm" }))}>Post a role</Link>
+              <Link href="/seeker/results" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>Matches</Link>
+              <Link href="/seeker/tailor" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>Tailor</Link>
+              <Link href="/seeker/onboard?step=1" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>Preferences</Link>
               <SignOut />
             </>
           )}

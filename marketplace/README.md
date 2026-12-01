@@ -1,16 +1,16 @@
 # Vettd
 
-**Vettd** connects job seekers with hiring managers: seekers find and express interest in roles; hiring managers see **vetted** candidate leads, with an inspectable reason each one fits. The app lives in `marketplace/` in this repository.
+**Vettd** gives job seekers a guided path to real roles that actually fit. Upload your resume, tell us what you want, and see every role scored against your actual experience, not a guessed match. The app lives in `marketplace/` in this repository.
 
 It is **not** the local-first dashboard in `web/`. That app is a view over one person's `cv.md` and tracker. This app is a small multi-user product with its own JSON store. It does not ship through `update-system.mjs`.
 
-> Status: local MVP, deployable as a Vercel preview. Auth is cookie sessions + scrypt, not production-hardened. Example people and companies are labeled **Example data**. The serverless filesystem does not persist writes — production/preview data lives in Vercel Blob.
+> Status: local MVP, deployable as a Vercel preview. Auth is cookie sessions + scrypt, not production-hardened. Example people and roles are labeled **Example data**. The serverless filesystem does not persist writes — production/preview data lives in Vercel Blob.
 
 ## What the repo already did
 
-career-ops is a local AI job-search agent: scan public ATS boards, evaluate a posting (Blocks A–F, 1–5), tailor a CV, track applications. Scoring and skill extraction live in the core (`jd-skill-gap.mjs`, `skill-extract.mjs`, `modes/oferta.md`). The existing `web/` UI orchestrates those files for a single user on loopback.
+career-ops is a local AI job-search agent: scan public ATS boards, evaluate a posting (Blocks A–F, 1–5), tailor a CV, track applications. Scoring and skill extraction live in the core (`jd-skill-gap.mjs`, `skill-extract.mjs`). The existing `web/` UI orchestrates those files for a single user on loopback.
 
-This MVP reuses the **zero-LLM skill classifier** for overlap scores. It does **not** run a full A–F evaluation (that needs an AI CLI and writes a report). The UI says so next to every number.
+Vettd reuses the **zero-LLM skill classifier** for overlap scores. It does **not** run a full A–F evaluation. The UI says so next to every number.
 
 ## Quick start
 
@@ -62,6 +62,7 @@ Do **not** use `npm start` / `server.mjs` on Vercel. That launcher binds loopbac
 | `MARKETPLACE_SESSION_SECRET` | Production, Preview, Development | Random 32+ byte hex/string. Required. Sessions cannot be signed from a file on the serverless filesystem. |
 | `BLOB_READ_WRITE_TOKEN` | set by connecting Blob | Created when you connect a **private** Blob store to the project. |
 | `BLOB_STORE_ID` | set by connecting Blob | Same connection. Either this or the token selects the Blob backend. |
+| `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` or `VETTD_LLM_KEY` | optional | If set, resume drafts may be rephrased by that API. Without one, drafts are a deterministic reorder of the uploaded CV. Optional: `VETTD_LLM_MODEL`, `VETTD_LLM_BASE_URL` (OpenAI-compatible). |
 
 Optional local-only: `CAREER_OPS_MARKETPLACE_DATA` (directory for `store.json`). Ignored on Vercel once Blob is connected.
 
@@ -69,7 +70,7 @@ Optional local-only: `CAREER_OPS_MARKETPLACE_DATA` (directory for `store.json`).
 
 1. Vercel dashboard → Storage → Create Blob store, **private** access.
 2. Connect it to this project (Preview + Production).
-3. Redeploy. The first request seeds labeled example accounts into the Blob object `marketplace-store.json`.
+3. Redeploy. The first request seeds the labeled example seeker into the Blob object `marketplace-store.json`.
 
 Without Blob, a Vercel deploy will fail at runtime with a clear error rather than pretending `/tmp` is a database.
 
@@ -77,26 +78,23 @@ Without Blob, a Vercel deploy will fail at runtime with a clear error rather tha
 
 Connect `Cromm22/career-ops` (or your fork). Preview deploys track the PR branch. After the Git link exists, pushes to this branch create previews automatically.
 
-### Example accounts (fictional)
+### Example account (fictional)
 
 | Side | Email | Password | Notes |
 |------|-------|----------|--------|
-| Job seeker (vetted) | `jordan@example.com` | `example-seeker` | Complete example profile + passing quiz |
-| Job seeker (vetted) | `sam@example.com` | `example-seeker` | Designer example |
-| Job seeker (not vetted) | `riley@example.com` | `example-seeker` | Incomplete on purpose — hidden from leads |
-| Hiring manager | `hiring@example.com` | `example-hiring` | Northwind Labs example roles |
-| Hiring manager | `harbor@example.com` | `example-hiring` | Harbor Health example roles |
+| Job seeker | `jordan@example.com` | `example-seeker` | Completed onboarding + example CV text |
 
 Do not reuse a real password. Hashes live in `marketplace/.data/store.json` locally, or in the private Blob object on Vercel.
 
 ## Flows
 
-1. **Landing** — value for both sides, and what “vetted” actually means.
-2. **Job seeker** — sign up, fill a profile (CV-shaped: summary, experience, skills), optional skills quiz, browse roles, see overlap, express interest once vetted.
-3. **Vetting** — required: complete profile + self-attested work history. Optional: LinkedIn URL *format*, in-app quiz ≥ 70%. Vetted = both required + at least one optional (3/4). LinkedIn is not OAuth; employers are not called.
-4. **Hiring manager** — sign up, post a role, view vetted leads ranked by interest then overlap, with why-fit from `classifySkillGaps()`.
+1. **Landing** — seeker-only pitch.
+2. **Sign up / sign in** — cookie session.
+3. **Onboarding** — one question per step: upload resume (PDF/DOCX/TXT, text extracted server-side) → LinkedIn URL → locations and remote/hybrid/onsite → total comp floor (USD) → target levels → companies/industries to prioritize → companies/industries to avoid → preferred company size.
+4. **Results** — every listed role scored against the uploaded CV via `classifySkillGaps()`. Preferences filter or reorder when the role actually has that data (avoid list, advertised comp, level, location, size). Prioritized companies/industries get a rank boost. The number shown is skill-overlap, not a guessed match %.
+5. **Tailor** — pick top-scoring roles; get a markdown draft that only reorders/rephrases/emphasizes the uploaded CV. No invented experience. Without an LLM key, this is a deterministic reorder and the UI says so.
 
-Expressing interest **does not submit** an application to an employer ATS. Same human-in-the-loop rule as the rest of career-ops.
+Vettd **does not submit** an application to an employer ATS.
 
 ## Architecture
 
@@ -104,7 +102,9 @@ Expressing interest **does not submit** an application to an employer ATS. Same 
 marketplace/
 ├── seeds/demo.json          # fictional seed (example: true)
 ├── src/lib/match.mjs        # imports ../../../jd-skill-gap.mjs
-├── src/lib/vetting.mjs      # honest checklist
+├── src/lib/rank.mjs         # overlap score + preference filters
+├── src/lib/extract-resume.mjs
+├── src/lib/tailor.mjs       # deterministic reorder; optional LLM
 ├── src/lib/store.mjs        # JSON document (file locally, Blob on Vercel)
 ├── src/app/                 # Next.js App Router pages
 └── tests/                   # node:test, no framework

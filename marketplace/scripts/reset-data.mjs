@@ -9,7 +9,6 @@ console.log(
       users: store.users.length,
       profiles: store.profiles.length,
       roles: store.roles.length,
-      applications: store.applications.length,
     },
     null,
     2,

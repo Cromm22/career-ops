@@ -8,12 +8,11 @@ import { redirect } from "next/navigation";
 export default async function SignupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; role?: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
   const user = await currentUser();
-  if (user) redirect(user.role === "hiring" ? "/hire" : "/seeker");
+  if (user) redirect("/seeker");
   const params = await searchParams;
-  const role = params.role === "hiring" ? "hiring" : "seeker";
   return (
     <div className="min-h-screen dot-bg">
       <SiteHeader user={null} />
@@ -28,17 +27,6 @@ export default async function SignupPage({
             <p className="mb-4 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-800">{params.error}</p>
           ) : null}
           <form action={signupAction} className="space-y-4">
-            <fieldset className="space-y-2 text-sm">
-              <legend className="mb-1 font-medium">I am</legend>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="role" value="seeker" defaultChecked={role === "seeker"} />
-                Looking for a job
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="role" value="hiring" defaultChecked={role === "hiring"} />
-                Hiring
-              </label>
-            </fieldset>
             <Field label="Full name" name="fullName" required autoComplete="name" />
             <Field label="Email" name="email" type="email" required autoComplete="email" />
             <Field label="Password (min 8 characters)" name="password" type="password" required autoComplete="new-password" />

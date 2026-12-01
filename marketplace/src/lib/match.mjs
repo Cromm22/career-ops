@@ -72,8 +72,20 @@ export function bestTitleOverlap(title, targetRoles) {
  *   methodology: string
  * }}
  */
+/**
+ * Prefer the uploaded CV text. Fall back to a structured-profile rendering
+ * so older records and unit fixtures still classify.
+ * @param {object} profile
+ * @returns {string}
+ */
+export function cvTextForProfile(profile) {
+  const raw = String(profile?.cvText || "").trim();
+  if (raw) return raw.endsWith("\n") ? raw : `${raw}\n`;
+  return profileToCvMarkdown(profile);
+}
+
 export function matchCandidateToRole(profile, role) {
-  const cvText = profileToCvMarkdown(profile);
+  const cvText = cvTextForProfile(profile);
   const jdText = roleToJdText(role);
   let jdSkills = extractJdSkills(jdText);
   let source = "requirements-section";
@@ -100,7 +112,11 @@ export function matchCandidateToRole(profile, role) {
   const covered = gaps.existing.length + gaps.supportedByResume.length;
   const total = jdSkills.length;
   const skillFit = total > 0 ? covered / total : 0;
-  const title = bestTitleOverlap(role?.title, profile?.targetRoles);
+  const titleTargets = [
+    ...(Array.isArray(profile?.targetRoles) ? profile.targetRoles : []),
+    ...(Array.isArray(profile?.levels) ? profile.levels : []),
+  ];
+  const title = bestTitleOverlap(role?.title, titleTargets);
 
   // 1.0–5.0, same band career-ops uses, but this is overlap — not Block A–F.
   let score = 1 + skillFit * 3.4 + Math.min(title.score, 1) * 0.6;
@@ -131,8 +147,8 @@ export function matchCandidateToRole(profile, role) {
     caveats,
     source,
     methodology:
-      "Skill-overlap from named skills on the profile (zero-LLM). " +
-      "Not a full scored evaluation.",
+      "Skill-overlap from named skills in the uploaded CV (zero-LLM). " +
+      "Not a guessed match percentage and not a full scored evaluation.",
   };
 }
 

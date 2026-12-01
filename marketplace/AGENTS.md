@@ -1,6 +1,6 @@
 # Working in `marketplace/`
 
-This app is a **two-sided marketplace MVP**, not a second career-ops engine and not the local dashboard in `web/`.
+This app is **Vettd**, a job-seeker product, not a second career-ops engine and not the local dashboard in `web/`.
 
 ## Isolation
 
@@ -14,8 +14,8 @@ Matching must call `jd-skill-gap.mjs` / `skill-extract.mjs`. Do not reimplement 
 
 ## Honesty
 
-- No fabricated employers, metrics, or “verified by LinkedIn” claims.
-- Vetting is a checklist (completeness, self-attested work history, URL format, in-app quiz). Spell out what was not verified.
+- No fabricated employers, metrics, or match percentages.
+- Resume drafts may only reorder, rephrase, or emphasize text from the uploaded CV.
 - Never auto-submit an application to an employer.
 
 ## Tests

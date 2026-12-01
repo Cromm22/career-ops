@@ -1,11 +1,10 @@
 /**
- * Marketplace store.
+ * Vettd store.
  *
- * JSON is still the document shape (career-ops: files are canonical). Locally
- * that file lives in marketplace/.data/ (gitignored). On Vercel it is the same
- * JSON in a private Blob — the serverless filesystem does not persist writes.
- * First run copies seeds/demo.json and hashes demo passwords. Example records
- * keep `example: true`.
+ * JSON is still the document shape. Locally that file lives in
+ * marketplace/.data/ (gitignored). On Vercel it is the same JSON in a
+ * private Blob. First run copies seeds/demo.json and hashes demo passwords.
+ * Example records keep `example: true`.
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -13,8 +12,6 @@ import { randomBytes } from "node:crypto";
 import { dirname } from "node:path";
 import demoSeed from "../../seeds/demo.json" with { type: "json" };
 import { hashPassword, verifyPassword } from "./passwords.mjs";
-import { evaluateVetting } from "./vetting.mjs";
-import { matchCandidateToRole } from "./match.mjs";
 import { newId, nowIso } from "./ids.mjs";
 import { secretPath } from "./paths.mjs";
 import { loadDocument, mutateDocument, saveDocument } from "./store-backend.mjs";
@@ -23,9 +20,29 @@ const emptyStore = () => ({
   users: [],
   profiles: [],
   roles: [],
-  applications: [],
-  assessments: [],
 });
+
+export function emptyProfile(userId) {
+  return {
+    userId,
+    fullName: "",
+    email: "",
+    cvText: "",
+    cvFileName: "",
+    linkedin: "",
+    workLocations: [],
+    workModes: [],
+    compFloorUsd: null,
+    levels: [],
+    prioritize: [],
+    avoid: [],
+    companySizes: [],
+    onboardingStep: 1,
+    onboardingComplete: false,
+    tailored: {},
+    example: false,
+  };
+}
 
 function seedFromDemo() {
   const seed = demoSeed;
@@ -36,7 +53,7 @@ function seedFromDemo() {
     users.push({
       id: u.id,
       email: u.email,
-      role: u.role,
+      role: "seeker",
       passwordHash: hashPassword(password),
       example: true,
       createdAt: u.createdAt || nowIso(),
@@ -44,10 +61,12 @@ function seedFromDemo() {
   }
   return {
     users,
-    profiles: (seed.profiles || []).map((p) => ({ ...p, example: true })),
+    profiles: (seed.profiles || []).map((p) => ({
+      ...emptyProfile(p.userId),
+      ...p,
+      example: true,
+    })),
     roles: (seed.roles || []).map((r) => ({ ...r, example: true })),
-    applications: (seed.applications || []).map((a) => ({ ...a, example: true })),
-    assessments: (seed.assessments || []).map((a) => ({ ...a, example: true })),
   };
 }
 
@@ -82,12 +101,16 @@ export function getOrCreateSecret() {
   return secret;
 }
 
+/**
+ * @param {object | null | undefined} user
+ * @returns {{id: string, email: string, role: 'seeker', example: boolean, createdAt?: string} | null}
+ */
 export function publicUser(user) {
   if (!user) return null;
   return {
     id: user.id,
     email: user.email,
-    role: user.role,
+    role: "seeker",
     example: Boolean(user.example),
     createdAt: user.createdAt,
   };
@@ -102,33 +125,13 @@ export function findUserById(store, id) {
   return store.users.find((u) => u.id === id) || null;
 }
 
+/**
+ * @param {object} store
+ * @param {string} userId
+ * @returns {import('./marketplace-types').Profile | null}
+ */
 export function findProfile(store, userId) {
   return store.profiles.find((p) => p.userId === userId) || null;
-}
-
-export function assessmentsFor(store, userId) {
-  return store.assessments.filter((a) => a.userId === userId);
-}
-
-export function vettingFor(store, userId) {
-  const profile = findProfile(store, userId) || emptyProfile(userId);
-  return evaluateVetting(profile, assessmentsFor(store, userId));
-}
-
-export function emptyProfile(userId) {
-  return {
-    userId,
-    fullName: "",
-    headline: "",
-    location: "",
-    summary: "",
-    skills: [],
-    targetRoles: [],
-    linkedin: "",
-    github: "",
-    experience: [],
-    example: false,
-  };
 }
 
 export function authenticate(store, email, password) {
@@ -138,16 +141,13 @@ export function authenticate(store, email, password) {
   return user;
 }
 
-export async function registerUser({ email, password, role, fullName }) {
+export async function registerUser({ email, password, fullName }) {
   const normalized = String(email || "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
     return { ok: false, error: "Enter a valid email address." };
   }
   if (String(password || "").length < 8) {
     return { ok: false, error: "Password must be at least 8 characters." };
-  }
-  if (role !== "seeker" && role !== "hiring") {
-    return { ok: false, error: "Choose job seeker or hiring manager." };
   }
   /** @type {{ok: false, error: string, user?: undefined} | {ok: true, user: object, error?: undefined}} */
   let created = { ok: false, error: "Could not create the account." };
@@ -159,19 +159,17 @@ export async function registerUser({ email, password, role, fullName }) {
     const user = {
       id: newId("usr"),
       email: normalized,
-      role,
+      role: "seeker",
       passwordHash: hashPassword(password),
       example: false,
       createdAt: nowIso(),
     };
     store.users.push(user);
-    if (role === "seeker") {
-      store.profiles.push({
-        ...emptyProfile(user.id),
-        fullName: String(fullName || "").trim(),
-        email: normalized,
-      });
-    }
+    store.profiles.push({
+      ...emptyProfile(user.id),
+      fullName: String(fullName || "").trim(),
+      email: normalized,
+    });
     created = { ok: true, user };
     return store;
   });
@@ -183,11 +181,12 @@ export async function upsertProfile(userId, patch) {
   await mutateStore((store) => {
     const idx = store.profiles.findIndex((p) => p.userId === userId);
     const current = idx >= 0 ? store.profiles[idx] : emptyProfile(userId);
+    const { example: _ignored, ...rest } = patch || {};
     profile = {
       ...current,
-      ...patch,
+      ...rest,
       userId,
-      example: Boolean(current.example) && patch.example !== false,
+      example: Boolean(current.example),
       updatedAt: nowIso(),
     };
     if (idx >= 0) store.profiles[idx] = profile;
@@ -197,151 +196,35 @@ export async function upsertProfile(userId, patch) {
   return profile;
 }
 
-export async function recordAssessment(userId, result, subject) {
-  let row = null;
+export async function saveTailoredDrafts(userId, drafts) {
+  let profile = null;
   await mutateStore((store) => {
-    row = {
-      id: newId("asm"),
+    const idx = store.profiles.findIndex((p) => p.userId === userId);
+    const current = idx >= 0 ? store.profiles[idx] : emptyProfile(userId);
+    const tailored = { ...(current.tailored || {}) };
+    for (const [roleId, draft] of Object.entries(drafts || {})) {
+      tailored[roleId] = draft;
+    }
+    profile = {
+      ...current,
+      tailored,
       userId,
-      subject: subject || "listed-skills",
-      scorePct: result.scorePct,
-      passed: result.passed,
-      total: result.total,
-      correct: result.correct,
-      at: nowIso(),
-      example: false,
+      example: Boolean(current.example),
+      updatedAt: nowIso(),
     };
-    store.assessments.push(row);
+    if (idx >= 0) store.profiles[idx] = profile;
+    else store.profiles.push(profile);
     return store;
   });
-  return row;
-}
-
-export async function createRole(hiringUserId, fields) {
-  /** @type {object} */
-  let role = { id: "" };
-  await mutateStore((store) => {
-    role = {
-      id: newId("role"),
-      hiringUserId,
-      title: String(fields.title || "").trim(),
-      company: String(fields.company || "").trim(),
-      location: String(fields.location || "").trim(),
-      workMode: String(fields.workMode || "unspecified").trim(),
-      summary: String(fields.summary || "").trim(),
-      description: String(fields.description || "").trim(),
-      requirements: Array.isArray(fields.requirements)
-        ? fields.requirements.map((r) => String(r).trim()).filter(Boolean)
-        : String(fields.requirementsText || "")
-          .split(/\n+/)
-          .map((r) => r.replace(/^[-*]\s*/, "").trim())
-          .filter(Boolean),
-      example: false,
-      createdAt: nowIso(),
-    };
-    store.roles.push(role);
-    return store;
-  });
-  return role;
-}
-
-export async function expressInterest({ seekerUserId, roleId, note }) {
-  const store = await loadStore();
-  const role = store.roles.find((r) => r.id === roleId);
-  if (!role) return { ok: false, error: "That role was not found." };
-  const profile = findProfile(store, seekerUserId);
-  if (!profile) return { ok: false, error: "Complete your profile before expressing interest." };
-  const vetting = evaluateVetting(profile, assessmentsFor(store, seekerUserId));
-  if (!vetting.vetted) {
-    return {
-      ok: false,
-      error: "Only vetted profiles can express interest. Complete the required checks on your profile first.",
-    };
-  }
-  const existing = store.applications.find(
-    (a) => a.seekerUserId === seekerUserId && a.roleId === roleId,
-  );
-  if (existing) return { ok: true, application: existing, duplicate: true };
-
-  let application = null;
-  await mutateStore((s) => {
-    application = {
-      id: newId("app"),
-      seekerUserId,
-      roleId,
-      hiringUserId: role.hiringUserId,
-      note: String(note || "").trim().slice(0, 500),
-      status: "interested",
-      example: false,
-      createdAt: nowIso(),
-    };
-    s.applications.push(application);
-    return s;
-  });
-  return { ok: true, application };
-}
-
-export async function listOpenRoles() {
-  const store = await loadStore();
-  return store.roles.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-}
-
-export async function listRolesForHiring(hiringUserId) {
-  const roles = await listOpenRoles();
-  return roles.filter((r) => r.hiringUserId === hiringUserId);
+  return profile;
 }
 
 /**
- * Vetted candidates ranked for a role, with why-fit from jd-skill-gap.
- * Example records stay labeled.
+ * @returns {Promise<import('./marketplace-types').Role[]>}
  */
-export async function leadsForRole(roleId) {
+export async function listOpenRoles() {
   const store = await loadStore();
-  const role = store.roles.find((r) => r.id === roleId);
-  if (!role) return { role: null, leads: [] };
-  const leads = [];
-  for (const profile of store.profiles) {
-    const user = findUserById(store, profile.userId);
-    if (!user || user.role !== "seeker") continue;
-    const vetting = evaluateVetting(profile, assessmentsFor(store, user.id));
-    if (!vetting.vetted) continue;
-    const match = matchCandidateToRole(profile, role);
-    const application = store.applications.find(
-      (a) => a.seekerUserId === user.id && a.roleId === role.id,
-    );
-    const row = {
-      user: publicUser(user),
-      profile: publicProfile(profile),
-      vetting,
-      match,
-      application: application || null,
-    };
-    // High-signal: inbound interest always shows; passive matches need overlap.
-    if (!row.application && row.match.covered === 0 && row.match.titleFit < 0.3) continue;
-    leads.push(row);
-  }
-  leads.sort((a, b) => {
-    const interest = Number(Boolean(b.application)) - Number(Boolean(a.application));
-    if (interest) return interest;
-    return b.match.score - a.match.score;
-  });
-  return { role, leads };
-}
-
-export function publicProfile(profile) {
-  if (!profile) return null;
-  const { userId, fullName, headline, location, summary, skills, targetRoles, linkedin, github, experience, example } = profile;
-  return { userId, fullName, headline, location, summary, skills, targetRoles, linkedin, github, experience, example: Boolean(example) };
-}
-
-export async function applicationsForSeeker(seekerUserId) {
-  const store = await loadStore();
-  return store.applications
-    .filter((a) => a.seekerUserId === seekerUserId)
-    .map((a) => ({
-      ...a,
-      role: store.roles.find((r) => r.id === a.roleId) || null,
-    }));
+  return store.roles.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 
 export { emptyStore, verifyPassword };
